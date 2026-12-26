@@ -343,6 +343,38 @@
   /* ---------- Кадр целиком ---------- */
   /* r: { rot, fh, fv, mode, color, focusAt(tSrc)->{x,y}|null, stab: {track, zoom}|null, caps, capStyle, wm, wmImg, fadeIn, fadeOut, outDur }
      tSrc — время в исходнике, tOut — время в результате (с учётом скорости и склейки). */
+  /* Наклейки поверх видео: стрелка, рамка, смайл. m = { type, x, y, s, rot, color, emo, start, end }: x, y и s в долях кадра,
+     start и end в секундах исходника (как у подписей). */
+  AV.MARK_EMOJI = ['😀', '😍', '🔥', '👍', '❤️', '⭐', '😂', '🎉'];
+  AV.drawMarks = function (ctx, W, H, marks, t) {
+    var mn = Math.min(W, H);
+    for (var i = 0; i < marks.length; i++) {
+      var m = marks[i];
+      if (t < m.start || t > m.end) continue;
+      ctx.save();
+      ctx.translate(m.x * W, m.y * H); ctx.rotate((m.rot || 0) * Math.PI / 180);
+      var sz = m.s * mn, lw = Math.max(3, mn * 0.009);
+      if (m.type === 'emoji') {
+        ctx.font = Math.round(sz) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(m.emo, 0, 0);
+      } else {
+        ctx.strokeStyle = m.color; ctx.fillStyle = m.color; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = lw * 1.5;
+        if (m.type === 'frame') {
+          var w = sz * 1.6, h = sz, r = Math.min(w, h) * 0.12;
+          ctx.beginPath(); ctx.moveTo(-w / 2 + r, -h / 2); ctx.lineTo(w / 2 - r, -h / 2); ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+          ctx.lineTo(w / 2, h / 2 - r); ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2); ctx.lineTo(-w / 2 + r, h / 2); ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+          ctx.lineTo(-w / 2, -h / 2 + r); ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2); ctx.closePath(); ctx.stroke();
+        } else {                                                 // стрелка: остриё в центре метки, хвост слева
+          var L = sz * 1.5, hd = sz * 0.45;
+          ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(-hd * 0.6, 0); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-hd, -hd * 0.7); ctx.lineTo(-hd, hd * 0.7); ctx.closePath(); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+  };
+
   AV.renderAt = function (ctx, W, H, video, r, tSrc, tOut) {
     var o = AV.getOriented(video, r.rot, r.fh, r.fv);
     if (r.stab && r.stab.track && r.stab.track.length) o = applyStab(o, AV.stabAt(r.stab, tSrc), r.stab.zoom);
@@ -350,6 +382,7 @@
       mode: r.mode, color: r.color, zoom: r.zoom, focus: r.focusAt ? r.focusAt(tSrc) : null
     });
     if (r.caps && r.caps.length) AV.drawCaptions(ctx, W, H, r.caps, r.capStyle, tSrc);
+    if (r.marks && r.marks.length) AV.drawMarks(ctx, W, H, r.marks, tSrc);
     AV.drawWatermark(ctx, W, H, r.wm, r.wmImg, tOut);
     var a = 0;
     if (r.fadeIn > 0 && tOut < r.fadeIn) a = Math.max(a, 1 - tOut / r.fadeIn);

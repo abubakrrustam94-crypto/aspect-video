@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="av-version" content="2.13.0">
+<meta name="av-version" content="2.14.0">
 <meta name="theme-color" content="#0f0f14">
 <meta name="description" content="Меняет формат видео без обрезки: Reels, Shorts, пост 4:5, YouTube. Всё работает в браузере, видео никуда не загружается.">
 <title>Aspect Studio Video</title>
@@ -299,6 +299,24 @@
         </div>
         <p class="note">«Выровнять» подгоняет среднюю громкость к −14 LUFS, как у YouTube и соцсетей: тихое видео станет громче, слишком громкое тише. Если для этого пришлось бы превысить предел без искажений, громкость поднимается меньше. Громкость и затухание работают в быстром режиме сохранения.</p>
       </section>
+      <section class="card" data-tab="video" id="musicCard">
+        <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg> Музыка</div>
+        <p class="note" style="margin-top:0">Свой звуковой файл поверх видео. Музыка пойдёт с начала результата. Берутся первые 5 минут файла.</p>
+        <div class="row" style="margin:0">
+          <button type="button" class="btn btn-tonal btn-sm" id="musicPick">Выбрать музыку</button>
+          <button type="button" class="btn btn-outlined btn-sm" id="musicClear" hidden>Убрать музыку</button>
+          <input type="file" id="musicFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" hidden>
+        </div>
+        <p class="note" id="musicStatus" aria-live="polite">Музыка не выбрана.</p>
+        <div class="stack" id="musicOpts" hidden>
+          <div>
+            <span class="field-label">Громкость музыки</span>
+            <div class="range-row"><input type="range" data-key="musicVol" min="0" max="200" step="5" aria-label="Громкость музыки"><output data-out="musicVol" data-unit="%"></output></div>
+          </div>
+          <label class="switch"><input type="checkbox" data-key="musicDuck"><span class="track"></span><span>Тише, когда говорит человек</span></label>
+          <label class="switch"><input type="checkbox" data-key="musicLoop"><span class="track"></span><span>Повторять, если музыка короче</span></label>
+        </div>
+      </section>
       <section class="card" data-tab="video">
         <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> Кадр как картинка</div>
         <div class="row">
@@ -334,6 +352,17 @@
       </section>
 
       <!-- ===== Скорость кусками ===== -->
+      <section class="card" data-tab="video" id="markCard">
+        <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> Наклейки</div>
+        <p class="note" style="margin-top:0">Стрелка, рамка или смайл поверх видео на нужное время. Положение, размер и поворот меняются ползунками, результат виден в превью.</p>
+        <div class="row" style="margin:0">
+          <button type="button" class="btn btn-tonal btn-sm" id="markArrow">Стрелка</button>
+          <button type="button" class="btn btn-tonal btn-sm" id="markFrame">Рамка</button>
+          <button type="button" class="btn btn-tonal btn-sm" id="markEmoji">Смайл</button>
+        </div>
+        <div class="sc-list" id="markList" role="list"></div>
+      </section>
+
       <section class="card" data-tab="video" id="spdCard">
         <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg> Скорость кусками</div>
         <p class="note" style="margin-top:0">Замедлите или ускорьте только нужный момент. Всё остальное идёт с общей скоростью из «Скорость».</p>

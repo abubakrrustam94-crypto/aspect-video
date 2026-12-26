@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.14.0 — Музыка и наклейки
+- `o.music` в экспорте: `mixMusic` смешивает дорожку в `makeSegAudio.feed`, приглушение по RMS голоса блока; без звука ролика звук создаётся из одной музыки.
+- `AV.drawMarks` (стрелка, рамка, смайл) в `renderAt`; `it.marks`, проект v2 хранит их.
+- Настройки `musicVol`, `musicDuck`, `musicLoop`.
+
 ## 2.13.0 — Скорость кусками, проект в файл, длинные видео
 - `it.spd = [{start,end,speed}]`: `piecesIn/piecesOf/durOf/outAt/rateAt` в `js/app.js`; экспорт получает `speed` у каждого отрезка, звук и кадры считаются по нему.
 - `AV.project.toFile/parseFile` (формат `.avproj`, v2), настройки через `cleanVal`, `mGps` не сохраняется.

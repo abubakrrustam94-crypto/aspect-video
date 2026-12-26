@@ -263,6 +263,11 @@
         if (!audioOn) warnings.push((reasons[0] || 'Звук не удалось прочитать.') + ' Видео сохранено без звука.');
       }
     }
+    if (!audioOn && o.music && fmt !== 'gif' && await AV.audioSupport(fmt)) {          // только музыка: у ролика нет звука или он выключен
+      audioOn = true; engines['audio-music'] = 1;
+      warnings = warnings.filter(function (w) { return w.indexOf('Видео сохранено без звука') < 0; });
+      if (!o.mute) warnings.push('Звук ролика не прочитался, осталась только музыка.');
+    }
     var acfg = ACFG[fmt];
     if (audioOn && o.denoise) {
       try { var dM = await AV.loadDenoise(); o.dn = [AV.makeDenoiser(dM), AV.makeDenoiser(dM)]; }
@@ -312,7 +317,7 @@
         var fsv = await frames(g, vid); feeder = null;
         if (ip) ip.reset();
         if (audioOn) {
-          var dr = await getAudio(g);
+          var dr = o.mute ? null : await getAudio(g);
           feeder = await makeSegAudio(aenc, function () { return aerr; }, dr && dr.open ? dr : null, g, ns[s2] / fps, sampleOff, o, outDur, spd[s2], segs);
         }
         for (var i = 0; i < ns[s2]; i++) {
@@ -397,6 +402,27 @@
   };
   AV.LUFS_TARGET = -14;                                // как у YouTube и большинства соцсетей
 
+  /* Музыка поверх голоса. Если включено приглушение, музыка тише там, где слышен голос ролика:
+     уровень голоса считаем по блоку, плавно (быстро вниз, медленно вверх) меняем усиление музыки. */
+  function mixMusic(o, data, n, pos, outDur) {
+    var mu = o.music, L = mu.l.length, duck = o.duckG == null ? 1 : o.duckG, target = 1;
+    if (mu.duck) {
+      var sum = 0; for (var q = 0; q < n; q += 4) sum += data[q] * data[q];
+      var rms = Math.sqrt(sum / Math.ceil(n / 4)); target = rms > 0.012 ? 0.22 : 1;
+    }
+    for (var k = 0; k < n; k++) {
+      var p = pos + k;
+      if (mu.duck) duck += (target - duck) * (target < duck ? 0.002 : 0.00006);
+      if (p >= L && !mu.loop) continue;
+      var i = p % L, tt = p / 48000, g = mu.vol * (mu.duck ? duck : 1);
+      if (o.fadeIn > 0 && tt < o.fadeIn) g *= tt / o.fadeIn;
+      if (o.fadeOut > 0 && outDur - tt < o.fadeOut) g *= Math.max(0, (outDur - tt) / o.fadeOut);
+      var a = data[k] + mu.l[i] * g, b = data[n + k] + mu.r[i] * g;
+      data[k] = a > 1 ? 1 : a < -1 ? -1 : a; data[n + k] = b > 1 ? 1 : b < -1 ? -1 : b;
+    }
+    o.duckG = duck;
+  }
+
   /* Звук одного отрезка: вырезаем, меняем скорость, громкость, затухание, приводим к 48 кГц стерео, кодируем кусками.
      au = null → тишина нужной длины. Звук читается подряд небольшими блоками, поэтому длинные ролики не требуют памяти. */
   async function makeSegAudio(aenc, getErr, au, g, segOut, off, o, outDur, speed, allSegs) {
@@ -475,6 +501,7 @@
             }
           }
           if (o.dn) for (var dc = 0; dc < 2; dc++) o.dn[dc].process(data.subarray(dc * n, (dc + 1) * n));
+          if (o.music) mixMusic(o, data, n, off + j0, outDur);
           var ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(((off + j0) / SR) * 1e6), data: data });
           aenc.encode(ad);
           ad.close();
@@ -498,6 +525,7 @@
       var ctx = canvas.getContext('2d', { alpha: false });
       var stream = canvas.captureStream(o.fps);
       var warnings = ['Записано в реальном времени: громкость и затухание звука не применяются.'];
+      if (o.music) warnings.push('Музыка в этом режиме не добавлена.');
       var prevRate = video.playbackRate;
 
       if (!o.mute) {

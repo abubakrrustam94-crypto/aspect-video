@@ -69,6 +69,7 @@
       focusAt: S.mode === 'crop' && S.faceTrack && it.track ? function (t) { return AV.focusAt(it.track, t); } : null,
       stab: S.stab && stabOk(it) ? it.stab : null,
       caps: it.caps && it.caps.length ? it.caps : null,
+      marks: it.marks && it.marks.length ? it.marks : null,
       capStyle: { pos: S.capPos, size: S.capSize, color: S.capColor, box: S.capBox, look: S.capLook, font: S.capFont, hi: S.capHi },
       zoom: S.mode === 'crop' ? S.cropZoom : 1,
       wm: wmObj(), wmImg: wmImg
@@ -361,7 +362,7 @@
     try { await loadVideo(it); } catch (e) { toast('Не удалось показать видео «' + it.name + '».', true); return; }
     syncTrim(it);
     try { video.currentTime = Math.min(it.start + 0.05, it.dur / 2); } catch (e2) { /* ничего */ }
-    syncUI(); updateInfo(); draw(); renderCaps(); updateStabStatus(); updateSilStatus(); renderScenes(); renderSpd(); AV.renderInfo(it);
+    syncUI(); updateInfo(); draw(); renderCaps(); updateStabStatus(); updateSilStatus(); renderScenes(); renderSpd(); renderMarks(); AV.renderInfo(it);
     makeStrip(it);
     if (S.mode === 'crop' && S.faceTrack && !it.track && !it.noFace) runFaces(it);
   }
@@ -781,6 +782,76 @@
     b.disabled = false;
   });
 
+  /* ---------- музыка ---------- */
+  var music = null, MUSIC_MAX_SEC = 300, MUSIC_MAX_MB = 40;
+  function musicUI() {
+    $('#musicClear').hidden = !music; $('#musicOpts').hidden = !music;
+    $('#musicStatus').textContent = music ? 'Музыка: ' + music.name + ' (' + fmtTime(music.dur) + (music.cut ? ', обрезано до 5 минут' : '') + ').' : 'Музыка не выбрана.';
+  }
+  $('#musicPick').addEventListener('click', function () { $('#musicFile').value = ''; $('#musicFile').click(); });
+  $('#musicClear').addEventListener('click', function () { music = null; musicUI(); updateEstimate(); });
+  $('#musicFile').addEventListener('change', async function () {
+    var f = this.files && this.files[0]; if (!f || busy) return;
+    if (f.size > MUSIC_MAX_MB * 1048576) { toast('Файл музыки больше ' + MUSIC_MAX_MB + ' МБ.', true); return; }
+    $('#musicStatus').textContent = 'Читаю музыку…';
+    var ac = null;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw new Error('Браузер не умеет читать звук.');
+      ac = new AC({ sampleRate: 48000 });
+      var buf = await ac.decodeAudioData(await f.arrayBuffer());
+      if (buf.sampleRate !== 48000) throw new Error('Не удалось привести звук к 48 кГц.');
+      var n = Math.min(buf.length, Math.round(MUSIC_MAX_SEC * 48000)), l = buf.getChannelData(0).slice(0, n), r = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice(0, n);
+      music = { name: f.name, l: l, r: r, dur: n / 48000, cut: buf.length > n };
+      toast('Музыка добавлена.');
+    } catch (e) { toast('Не удалось прочитать этот звуковой файл. Прежняя музыка осталась.', true); logError(e, 'музыка'); }
+    finally { if (ac) { try { ac.close(); } catch (e2) { /* ничего */ } } }
+    musicUI(); updateEstimate();
+  });
+
+  /* ---------- наклейки ---------- */
+  function marksChanged() { draw(); }
+  function renderMarks() {
+    var it = item(), list = $('#markList'); if (!list) return;
+    list.replaceChildren(); if (!it || !it.marks) return;
+    var NAMES = { arrow: 'Стрелка', frame: 'Рамка', emoji: 'Смайл' };
+    it.marks.forEach(function (m, idx) {
+      var row = el('div', 'mk-row'); row.setAttribute('role', 'listitem');
+      row.appendChild(el('div', 'mk-head', NAMES[m.type] + ' ' + (idx + 1) + ' · ' + fmtTime(m.start) + ' – ' + fmtTime(m.end)));
+      function slider(label, min, max, step, val, fn) {
+        var lb = el('label', 'mk-f'), sp = el('span', '', label), inp = el('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = val;
+        inp.addEventListener('input', function () { fn(+inp.value); marksChanged(); });
+        lb.append(sp, inp); return lb;
+      }
+      function btn(text, fn) { var b = el('button', 'btn btn-outlined btn-sm', text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+      row.append(slider('Слева направо', 0, 1, 0.01, m.x, function (v) { m.x = v; }), slider('Сверху вниз', 0, 1, 0.01, m.y, function (v) { m.y = v; }),
+        slider('Размер', 0.03, 0.8, 0.01, m.s, function (v) { m.s = v; }), slider('Поворот', -180, 180, 5, m.rot, function (v) { m.rot = v; }));
+      var tools = el('div', 'row'); tools.style.margin = '0';
+      if (m.type === 'emoji') {
+        var sel = el('select', 'select'); sel.setAttribute('aria-label', 'Какой смайл');
+        AV.MARK_EMOJI.forEach(function (e) { var o = el('option', '', e); o.value = e; if (e === m.emo) o.selected = true; sel.appendChild(o); });
+        sel.addEventListener('change', function () { m.emo = sel.value; marksChanged(); }); tools.appendChild(sel);
+      } else {
+        var col = el('input'); col.type = 'color'; col.value = m.color; col.className = 'mk-col'; col.setAttribute('aria-label', 'Цвет наклейки');
+        col.addEventListener('input', function () { if (/^#[0-9a-f]{6}$/i.test(col.value)) { m.color = col.value; marksChanged(); } }); tools.appendChild(col);
+      }
+      tools.append(
+        btn('Показать с этого места', function () { var t = Math.max(it.start, Math.min(video.currentTime, it.end)); if (t >= m.end) m.end = Math.min(it.end, t + 2); m.start = t; renderMarks(); marksChanged(); }),
+        btn('Убрать с этого места', function () { var t = Math.max(it.start, Math.min(video.currentTime, it.end)); if (t <= m.start + 0.1) { toast('Конец должен быть позже начала.', true); return; } m.end = t; renderMarks(); marksChanged(); }),
+        btn('Удалить', function () { it.marks = it.marks.filter(function (x) { return x !== m; }); renderMarks(); marksChanged(); }));
+      row.appendChild(tools); list.appendChild(row);
+    });
+  }
+  function addMark(type) {
+    var it = item(); if (!it || busy) return;
+    if ((it.marks || []).length >= 50) { toast('Наклеек уже много: удалите лишние.', true); return; }
+    var t = Math.max(it.start, Math.min(video.currentTime, it.end - 0.3));
+    it.marks = (it.marks || []).concat([{ type: type, x: 0.5, y: 0.5, s: type === 'frame' ? 0.3 : 0.2, rot: 0, color: type === 'arrow' ? '#ff3b30' : '#ffd60a', emo: AV.MARK_EMOJI[0], start: t, end: Math.min(it.end, t + 3) }]);
+    renderMarks(); marksChanged(); toast('Наклейка добавлена: она на месте, где стоит бегунок, и держится 3 секунды.');
+  }
+  $('#markArrow').addEventListener('click', function () { addMark('arrow'); });
+  $('#markFrame').addEventListener('click', function () { addMark('frame'); });
+  $('#markEmoji').addEventListener('click', function () { addMark('emoji'); });
+
   /* ---------- скорость кусками ---------- */
   var SPD_LIST = [0.25, 0.5, 0.75, 1.5, 2, 3, 4];
   function spdChanged(it) { updateInfo(); updateEstimate(); tlPaint(it); syncUI(); draw(); setRate(); }
@@ -873,7 +944,7 @@
     var m = /^(.*?)(\.[^.]*)?$/.exec(it.name), at = cur + 1, n = 0;
     it.scenes.forEach(function (sc, i) {
       if (sc.keep === false) return;
-      var c = Object.assign({}, it, { id: ++uid, url: URL.createObjectURL(it.file), name: m[1] + '_сцена' + (i + 1) + (m[2] || ''), start: sc.start, end: sc.end, cuts: null, scenes: null, caps: it.caps ? it.caps.slice() : [] });
+      var c = Object.assign({}, it, { id: ++uid, url: URL.createObjectURL(it.file), name: m[1] + '_сцена' + (i + 1) + (m[2] || ''), start: sc.start, end: sc.end, cuts: null, scenes: null, caps: it.caps ? it.caps.slice() : [], marks: (it.marks || []).map(function (k) { return Object.assign({}, k); }) });
       Q.splice(at++, 0, c); n++;
     });
     if (!n) { toast('Отметьте хотя бы одну сцену.', true); return; }
@@ -1050,6 +1121,7 @@
       tOff: clip ? outAt(group[0], clip.start) - outAt(group[0], group[0].start) : 0,
       /* для записи в реальном времени (только один цельный отрезок) */
       video: video, file: group[0].file, start: segs[0].start, end: segs[0].end, r: segs[0].r,
+      music: !clip && music && S.format !== 'gif' ? { l: music.l, r: music.r, vol: S.musicVol / 100, duck: S.musicDuck, loop: S.musicLoop } : null,
       fast: window.AV_NOFAST ? false : undefined, audioStream: window.AV_NOSTREAM ? false : undefined,   // только для проверок
       onProgress: function (f, t) { setProgress(title, f, t); }, signal: abort.signal
     };
@@ -1338,7 +1410,7 @@
   var projArmed = false, projLast = '', projRec = null;
   function projSnap() {
     return { v: 1, ts: Date.now(), items: Q.map(function (it) {
-      return { name: it.name, size: it.file.size, start: it.start, end: it.end, cuts: it.cuts, caps: it.caps, tap: it.tap, rot: it.rot, fh: it.fh, fv: it.fv, spd: it.spd || [] };
+      return { name: it.name, size: it.file.size, start: it.start, end: it.end, cuts: it.cuts, caps: it.caps, tap: it.tap, rot: it.rot, fh: it.fh, fv: it.fv, spd: it.spd || [], marks: it.marks || [] };
     }) };
   }
   setInterval(function () {                               // раз в пару секунд сверяем и пишем только если что-то поменялось
@@ -1371,10 +1443,11 @@
       it.start = Math.max(0, Math.min(sv.start, it.dur - 0.2)); it.end = Math.max(it.start + 0.2, Math.min(sv.end == null ? it.dur : sv.end, it.dur));
       it.cuts = sv.cuts ? sv.cuts.filter(function (c) { return c[0] < it.dur; }) : null; if (it.cuts && !it.cuts.length) it.cuts = null;
       it.caps = sv.caps.filter(function (c) { return c.start < it.dur; }); it.tap = sv.tap;
+      it.marks = (sv.marks || []).filter(function (k) { return k.start < it.dur; });
       it.spd = (sv.spd || []).filter(function (r) { return r.start < it.dur; }); it.rot = sv.rot; it.fh = sv.fh; it.fv = sv.fv; it.track = null; it.noFace = false; it.stab = null;
     });
     if (m.settings) Object.keys(m.settings).forEach(function (k) { set(k, m.settings[k]); });
-    var c = item(); if (c) { syncTrim(c); video.currentTime = c.start; syncUI(); updateInfo(); updateEstimate(); renderCaps(); renderSpd(); draw(); }
+    var c = item(); if (c) { syncTrim(c); video.currentTime = c.start; syncUI(); updateInfo(); updateEstimate(); renderCaps(); renderSpd(); renderMarks(); draw(); }
     toast(ordered.length < m.items.length ? 'Открыто видео: ' + ordered.length + ' из ' + m.items.length + '. Остальных среди выбранных не нашлось.' : 'Проект открыт.');
   });
   $('#projDrop').addEventListener('click', async function () { await AV.project.clear(); projRec = null; $('#projBar').hidden = true; toast('Проект забыт.'); });
@@ -1422,7 +1495,7 @@
     parts.forEach(function (pr, k) {
       var cuts = it.cuts ? it.cuts.map(function (c) { return [Math.max(c[0], pr[0]), Math.min(c[1], pr[1])]; }).filter(function (c) { return c[1] - c[0] > 0.05; }) : null;
       var c2 = Object.assign({}, it, { id: ++uid, url: URL.createObjectURL(it.file), name: m[1] + '_часть' + (k + 1) + (m[2] || ''), start: pr[0], end: pr[1], cuts: cuts && cuts.length > 1 ? cuts : null,
-        spd: (it.spd || []).filter(function (r) { return r.end > pr[0] && r.start < pr[1]; }).map(function (r) { return { start: Math.max(r.start, pr[0]), end: Math.min(r.end, pr[1]), speed: r.speed }; }), scenes: null, caps: it.caps ? it.caps.slice() : [] });
+        spd: (it.spd || []).filter(function (r) { return r.end > pr[0] && r.start < pr[1]; }).map(function (r) { return { start: Math.max(r.start, pr[0]), end: Math.min(r.end, pr[1]), speed: r.speed }; }), scenes: null, caps: it.caps ? it.caps.slice() : [], marks: (it.marks || []).map(function (k) { return Object.assign({}, k); }) });
       if (cuts && cuts.length === 1) { c2.start = cuts[0][0]; c2.end = cuts[0][1]; }
       Q.splice(at++, 0, c2);
     });

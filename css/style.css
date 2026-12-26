@@ -546,3 +546,10 @@ details.wn-rel .wn-ver { background: var(--md-sys-color-surface-container-highes
 .tl-spd { position: absolute; bottom: 0; height: 6px; pointer-events: none; opacity: .95; }
 .tl-spd.slow { background: #4fc3f7; } .tl-spd.fast { background: #ffb74d; }
 .sc-row .sp-lb { flex: 1; min-width: 0; font-size: .92rem; }
+
+/* ---------- Наклейки ---------- */
+.mk-row { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--md-sys-color-outline-variant, rgba(128,128,128,.4)); border-radius: 14px; margin-top: 8px; }
+.mk-head { font-weight: 600; font-size: .92rem; }
+.mk-f { display: grid; grid-template-columns: 8.5em 1fr; align-items: center; gap: 8px; font-size: .88rem; }
+.mk-f input[type=range] { width: 100%; min-height: 32px; }
+.mk-col { width: 44px; height: 44px; padding: 2px; border-radius: 12px; border: 1px solid var(--md-sys-color-outline, #888); background: transparent; }
