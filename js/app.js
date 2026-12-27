@@ -57,7 +57,10 @@
     for (var i = 0; i < ps.length; i++) if (t >= ps[i].start && t < ps[i].end) return ps[i].speed;
     return S.speed;
   }
-  function setRate() { var it = item(); video.playbackRate = Math.min(16, Math.max(0.0625, it ? rateAt(it, video.currentTime) : S.speed)); }
+  function setRate() {                                      // только при реальной смене: частые записи playbackRate на телефонах замораживают кадр при живом звуке
+    var it = item(), r = Math.min(16, Math.max(0.0625, it ? rateAt(it, video.currentTime) : S.speed));
+    if (Math.abs(video.playbackRate - r) > 0.001) video.playbackRate = r;
+  }
   function groupDur(items) { return items.reduce(function (a, it) { return a + durOf(it); }, 0); }
   function outFps(dur) { return S.format === 'gif' ? (dur * 15 <= 900 ? 15 : 10) : S.fps; }
   function stabOk(it) {
@@ -401,9 +404,18 @@
   }
   video.addEventListener('seeked', draw);
   video.addEventListener('loadeddata', draw);
+  /* Страховка: если браузер перестал присылать кадры (бывает на телефонах), а видео играет, рисуем сами по таймеру кадров. */
+  var lastDrawAt = 0, guardOn = false;
+  function guardLoop() {
+    if (video.paused || video.ended || busy) { guardOn = false; return; }
+    if (performance.now() - lastDrawAt > 90) { try { draw(); } catch (e) { logError(e, 'превью'); } lastDrawAt = performance.now(); }
+    requestAnimationFrame(guardLoop);
+  }
+  video.addEventListener('play', function () { if (!guardOn) { guardOn = true; lastDrawAt = performance.now(); requestAnimationFrame(guardLoop); } });
   AV.onVideoFrame(video, function (t) {
     if (busy) return;
-    draw();
+    lastDrawAt = performance.now();
+    try { draw(); } catch (e) { logError(e, 'превью'); }
     var it = item();
     if (it && !video.paused && t >= it.end - 0.03) { video.pause(); video.currentTime = it.start; }
   });

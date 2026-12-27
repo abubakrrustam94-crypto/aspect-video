@@ -396,8 +396,8 @@
     if (typeof video.requestVideoFrameCallback === 'function') {
       var step = function (now, meta) {
         if (stopped) return;
-        cb(meta && typeof meta.mediaTime === 'number' ? meta.mediaTime : video.currentTime);
-        if (!stopped) video.requestVideoFrameCallback(step);
+        try { cb(meta && typeof meta.mediaTime === 'number' ? meta.mediaTime : video.currentTime); }
+        finally { if (!stopped) video.requestVideoFrameCallback(step); }      // ошибка в обработчике не должна обрывать цепочку кадров
       };
       video.requestVideoFrameCallback(step);
     } else {

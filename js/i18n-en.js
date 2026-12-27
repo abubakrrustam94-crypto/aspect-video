@@ -911,4 +911,7 @@ window.I18N_EN = {
   "Музыка добавлена.": "Music added.",
   "Звук ролика не прочитался, осталась только музыка.": "The clip's audio could not be read, only the music is kept.",
   "Музыка в этом режиме не добавлена.": "Music is not added in this mode.",
+  "Исправлено: воспроизведение": "Fixed: playback",
+  "При нажатии «Играть» звук шёл, а кадр стоял на месте. Теперь превью не зависит от одного источника кадров: если браузер перестал их присылать, картинка рисуется по таймеру, а ошибка в одном кадре больше не обрывает показ.": "Pressing “Play” played the sound while the frame stood still. The preview no longer depends on a single source of frames: if the browser stops sending them, the picture is drawn on a timer, and an error in one frame no longer stops the display.",
+  "Скорость воспроизведения больше не переписывается на каждом кадре, а только при смене куска.": "The playback speed is no longer rewritten on every frame, only when the piece changes.",
 };
