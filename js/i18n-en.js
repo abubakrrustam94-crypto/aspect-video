@@ -605,7 +605,7 @@ window.I18N_EN = {
 "Умный": "Smart",
 "Поля продолжают цвета края кадра и темнеют к краю экрана: похоже на подсветку.": "The borders continue the colours of the frame edge and darken towards the screen edge, like a glow.",
 "Горячие клавиши": "Keyboard shortcuts",
-"Пробел — пуск и пауза. Стрелки ← → — на кадр назад и вперёд, с Shift — на секунду. I — начало обрезки здесь, O — конец здесь, S — сохранить видео. Клавиши не работают, пока открыто окно или идёт сохранение.": "Space plays and pauses. Arrows ← → step one frame back and forward, with Shift one second. I sets the trim start here, O the trim end here, S saves the video. The keys do not work while a window is open or a save is running.",
+"Пробел — пуск и пауза. Стрелки ← → — на кадр назад и вперёд, с Shift — на секунду. I — начало обрезки здесь, O — конец здесь, S — сохранить видео, F — на весь экран. Клавиши не работают, пока открыто окно или идёт сохранение.": "Space plays and pauses. Arrows ← → step one frame back and forward, with Shift one second. I sets the trim start here, O the trim end here, S saves the video, F toggles full screen. The keys do not work while a window is open or a save is running.",
 "Умный фон и громкость": "Smart background and loudness",
 "Новый режим полей «Умный»: поля продолжают цвета края кадра и темнеют к краю экрана.": "New border mode “Smart”: the borders continue the colours of the frame edge and darken towards the screen edge.",
 "«Выровнять громкость» теперь работает по стандарту LUFS: средняя громкость подгоняется к −14 LUFS, как у YouTube и соцсетей.": "“Normalize volume” now follows the LUFS standard: average loudness is brought to −14 LUFS, like YouTube and social networks.",
@@ -946,4 +946,9 @@ window.I18N_EN = {
   "Стоп-кадр: остановите картинку на 1–5 секунд в любом месте, звук на это время молчит. В превью видео тоже останавливается.": "Freeze frame: hold the picture for 1–5 seconds anywhere; the sound is silent meanwhile. The preview also pauses.",
   "Громкость по кускам: заглушите шум или сделайте нужный момент тише или громче. Переходы плавные.": "Volume by pieces: mute noise or make a moment quieter or louder. Transitions are smooth.",
   "Размытие, стоп-кадр, громкость по кускам": "Blur, freeze frame, volume by pieces",
+  "На весь экран": "Full screen",
+  "Выйти из полного экрана": "Exit full screen",
+  "Полный экран": "Full screen",
+  "Просмотр видео на весь экран: кнопка в панели под превью или клавиша F. Остаются кнопка «Играть», ползунок и время, работают двойное касание и щипок. Выход: та же кнопка или Esc.": "Watch the video full screen: the button in the bar under the preview or the F key. The Play button, slider and time stay, and double-tap and pinch work. Exit with the same button or Esc.",
+  "На iPhone, где нет системного полного экрана, превью растягивается на всё окно.": "On iPhone, which has no system full screen, the preview stretches over the whole window.",
 };

@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="av-version" content="2.15.0">
+<meta name="av-version" content="2.15.1">
 <meta name="theme-color" content="#0f0f14">
 <meta name="description" content="Меняет формат видео без обрезки: Reels, Shorts, пост 4:5, YouTube. Всё работает в браузере, видео никуда не загружается.">
 <title>Aspect Studio Video</title>
@@ -26,6 +26,8 @@
     <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
     <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-fs" viewBox="0 0 24 24"><path d="M5 5h5v2H7v3H5V5zm9 0h5v5h-2V7h-3V5zM5 14h2v3h3v2H5v-5zm12 0h2v5h-5v-2h3v-3z" fill="currentColor"/></symbol>
+    <symbol id="i-fs-exit" viewBox="0 0 24 24"><path d="M8 5h2v5H5V8h3V5zm6 0h2v3h3v2h-5V5zM5 14h5v5H8v-3H5v-2zm9 0h5v2h-3v3h-2v-5z" fill="currentColor"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.2"/></symbol>
     <symbol id="i-rotl" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M5.5 15a8 8 0 1 0 1-7.5L4 10"/></symbol>
@@ -117,15 +119,18 @@
           </div>
           <span class="count-pill" id="info"></span>
         </div>
-        <div class="stage"><div class="dt-flash" id="dtFlash" aria-hidden="true"></div><canvas id="preview" aria-label="Предпросмотр результата. В режиме «По нажатию» нажмите на человека, за которым следить"></canvas></div>
-        <video id="video" class="vhide" playsinline preload="auto"></video>
-        <div class="transport">
-          <button type="button" class="icon-btn play" id="play" aria-label="Играть"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button>
-          <div class="seek-wrap">
-            <canvas id="strip" aria-hidden="true"></canvas>
-            <input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="Позиция в видео">
+        <div class="player" id="player">
+          <div class="stage"><div class="dt-flash" id="dtFlash" aria-hidden="true"></div><canvas id="preview" aria-label="Предпросмотр результата. В режиме «По нажатию» нажмите на человека, за которым следить"></canvas></div>
+          <video id="video" class="vhide" playsinline preload="auto"></video>
+          <div class="transport">
+            <button type="button" class="icon-btn play" id="play" aria-label="Играть"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button>
+            <div class="seek-wrap">
+              <canvas id="strip" aria-hidden="true"></canvas>
+              <input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="Позиция в видео">
+            </div>
+            <output id="timeLbl" class="mono">0:00.0</output>
+            <button type="button" class="icon-btn" id="fsBtn" aria-label="На весь экран"><svg class="ic" aria-hidden="true"><use href="#i-fs"/></svg></button>
           </div>
-          <output id="timeLbl" class="mono">0:00.0</output>
         </div>
       </section>
 

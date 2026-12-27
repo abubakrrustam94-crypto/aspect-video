@@ -481,7 +481,8 @@
       return;
     }
     if (/^(INPUT|BUTTON|SUMMARY|A)$/.test(tag) && tag !== 'BUTTON') return;
-    if (k === 'i' || k === 'I') { e.preventDefault(); $('#setStart').click(); }
+    if (k === 'f' || k === 'F' || k === 'а' || k === 'А') { e.preventDefault(); $('#fsBtn').click(); }
+    else if (k === 'i' || k === 'I') { e.preventDefault(); $('#setStart').click(); }
     else if (k === 'o' || k === 'O') { e.preventDefault(); $('#setEnd').click(); }
     else if (k === 's' || k === 'S') { e.preventDefault(); $('#saveBtn').click(); }
   });
@@ -1013,6 +1014,29 @@
     it.spd = (it.spd || []).concat([{ start: t, end: end, speed: 0.5 }]);
     renderSpd(); spdChanged(it); toast('Кусок добавлен: по умолчанию замедление 0,5×. Границы меняйте кнопками «Начало здесь» и «Конец здесь».');
   });
+
+  /* ---------- полный экран ---------- */
+  /* Показываем блок плеера (картинка и управление). Где нет Fullscreen API (iPhone), растягиваем его на всё окно сами. */
+  var player = $('#player'), fsBtn = $('#fsBtn');
+  function fsActive() { return document.fullscreenElement === player || document.webkitFullscreenElement === player || player.classList.contains('pfs'); }
+  function fsUI() {
+    var on = fsActive();
+    fsBtn.querySelector('use').setAttribute('href', on ? '#i-fs-exit' : '#i-fs'); fsBtn.setAttribute('aria-label', on ? 'Выйти из полного экрана' : 'На весь экран');
+    document.body.classList.toggle('pfs-lock', player.classList.contains('pfs'));
+    setTimeout(draw, 60);
+  }
+  function fsEnter() {
+    var rq = player.requestFullscreen || player.webkitRequestFullscreen;
+    if (rq) { try { var pr = rq.call(player); if (pr && pr.catch) pr.catch(function () { player.classList.add('pfs'); fsUI(); }); return; } catch (e) { /* ниже запасной вариант */ } }
+    player.classList.add('pfs'); fsUI();
+  }
+  function fsExit() {
+    if (player.classList.contains('pfs')) { player.classList.remove('pfs'); fsUI(); return; }
+    var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { try { ex.call(document); } catch (e) { /* ничего */ } }
+  }
+  fsBtn.addEventListener('click', function () { if (fsActive()) fsExit(); else fsEnter(); });
+  document.addEventListener('fullscreenchange', fsUI); document.addEventListener('webkitfullscreenchange', fsUI);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && player.classList.contains('pfs')) { e.stopPropagation(); fsExit(); } }, true);
 
   /* ---------- сцены ---------- */
   var scAbort = null;
