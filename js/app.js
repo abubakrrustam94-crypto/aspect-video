@@ -40,7 +40,29 @@
       });
       if (cur < b) out.push({ start: cur, end: b, speed: S.speed });
     });
+    /* стоп-кадры: из куска вырезаем 0,04 с и растягиваем на нужную длину; звук такого куска молчит (frz) */
+    (it && it.frz ? it.frz.slice().sort(function (x, y) { return x.t - y.t; }) : []).forEach(function (f) {
+      for (var i = 0; i < out.length; i++) {
+        var pc = out[i]; if (pc.frz) continue;
+        if (f.t >= pc.start - 0.001 && f.t < pc.end - 0.045) {
+          var tt = Math.max(f.t, pc.start), e2 = Math.min(pc.end, tt + 0.04), add = [];
+          if (tt > pc.start + 0.001) add.push({ start: pc.start, end: tt, speed: pc.speed });
+          add.push({ start: tt, end: e2, speed: (e2 - tt) / f.dur, frz: true });
+          if (pc.end - e2 > 0.001) add.push({ start: e2, end: pc.end, speed: pc.speed });
+          Array.prototype.splice.apply(out, [i, 1].concat(add)); break;
+        }
+      }
+    });
     return out;
+  }
+  /* правки (скорость, стоп-кадры, громкость, наклейки) для копии ролика на отрезке [a, b] исходника */
+  function editsFor(it, a, b) {
+    return {
+      spd: (it.spd || []).filter(function (r) { return r.end > a && r.start < b; }).map(function (r) { return { start: Math.max(r.start, a), end: Math.min(r.end, b), speed: r.speed }; }),
+      frz: (it.frz || []).filter(function (f) { return f.t >= a && f.t < b; }).map(function (f) { return Object.assign({}, f); }),
+      vol: (it.vol || []).filter(function (v) { return v.end > a && v.start < b; }).map(function (v) { return Object.assign({}, v); }),
+      marks: (it.marks || []).filter(function (k) { return k.end > a && k.start < b; }).map(function (k) { return Object.assign({}, k); })
+    };
   }
   function piecesOf(it) { return piecesIn(it, segsOf(it)); }
   function durOf(it) { return piecesOf(it).reduce(function (a, p) { return a + (p.end - p.start) / p.speed; }, 0); }
@@ -54,7 +76,7 @@
   }
   function rateAt(it, t) {
     var ps = piecesOf(it);
-    for (var i = 0; i < ps.length; i++) if (t >= ps[i].start && t < ps[i].end) return ps[i].speed;
+    for (var i = 0; i < ps.length; i++) if (t >= ps[i].start && t < ps[i].end) return ps[i].frz ? 1 : ps[i].speed;
     return S.speed;
   }
   function setRate() {                                      // только при реальной смене: частые записи playbackRate на телефонах замораживают кадр при живом звуке
@@ -365,7 +387,7 @@
     try { await loadVideo(it); } catch (e) { toast('Не удалось показать видео «' + it.name + '».', true); return; }
     syncTrim(it);
     try { video.currentTime = Math.min(it.start + 0.05, it.dur / 2); } catch (e2) { /* ничего */ }
-    syncUI(); updateInfo(); draw(); renderCaps(); updateStabStatus(); updateSilStatus(); renderScenes(); renderSpd(); renderMarks(); AV.renderInfo(it);
+    syncUI(); updateInfo(); draw(); renderCaps(); updateStabStatus(); updateSilStatus(); renderScenes(); renderSpd(); renderMarks(); renderFrz(); renderVol(); AV.renderInfo(it);
     makeStrip(it);
     if (S.mode === 'crop' && S.faceTrack && !it.track && !it.noFace) runFaces(it);
   }
@@ -377,6 +399,20 @@
   }
 
   /* ---------- превью ---------- */
+  /* стоп-кадр в превью: на нужном месте ставим видео на паузу и через dur секунд продолжаем */
+  var holding = false, holdTimer = 0, frzDone = null;
+  function checkHold(t) {
+    var it = item(); if (!it || !it.frz) return;
+    it.frz.some(function (f) {
+      if (t >= f.t && t < f.t + 0.35 && frzDone !== f) {
+        frzDone = f; holding = true; video.pause();
+        holdTimer = setTimeout(function () { holdTimer = 0; if (holding) { holding = false; video.play(); } }, f.dur * 1000);
+        return true;
+      }
+      return false;
+    });
+  }
+  function endHold() { if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; } holding = false; }
   function draw() {
     var it = item();
     if (!it || !video.videoWidth) return;
@@ -386,7 +422,7 @@
     AV.renderAt(pctx, p.w, p.h, video, Object.assign(rparams(it), {
       outDur: durOf(it), fadeIn: S.fadeIn, fadeOut: S.fadeOut
     }), t, outAt(it, t));
-    if (!video.paused) setRate();
+    if (!video.paused) { setRate(); setVol(); if (!holding) checkHold(t); }
     if (S.mode === 'crop' && S.faceTrack && S.faceMode === 'tap' && it.tap && AV.layout) {
       var L = AV.layout, mx = L.x + it.tap.x * L.dw, my = L.y + it.tap.y * L.dh, rr = Math.max(8, p.w * 0.03);
       pctx.save(); pctx.lineWidth = Math.max(2, p.w * 0.006);
@@ -402,7 +438,7 @@
     $('#info').textContent = it.vw + '×' + it.vh + ' → ' + o.w + '×' + o.h + ' · ' + fmtTime(durOf(it)) + (it.cuts ? ' (паузы вырезаны)' : '');
     renderQueue();
   }
-  video.addEventListener('seeked', draw);
+  video.addEventListener('seeked', function () { if (frzDone && video.currentTime < frzDone.t - 0.05) frzDone = null; draw(); });
   video.addEventListener('loadeddata', draw);
   /* Страховка: если браузер перестал присылать кадры (бывает на телефонах), а видео играет, рисуем сами по таймеру кадров. */
   var lastDrawAt = 0, guardOn = false;
@@ -421,13 +457,14 @@
   });
   $('#play').addEventListener('click', function () {
     var it = item(); if (!it || busy) return;
+    if (holding) { endHold(); $('#play use').setAttribute('href', '#i-play'); $('#play').setAttribute('aria-label', 'Играть'); return; }
     if (video.paused) {
-      if (video.currentTime < it.start || video.currentTime >= it.end - 0.05) video.currentTime = it.start;
+      if (video.currentTime < it.start || video.currentTime >= it.end - 0.05) { video.currentTime = it.start; frzDone = null; }
       setRate(); video.play();
     } else video.pause();
   });
   video.addEventListener('play', function () { $('#play use').setAttribute('href', '#i-pause'); $('#play').setAttribute('aria-label', 'Пауза'); });
-  video.addEventListener('pause', function () { $('#play use').setAttribute('href', '#i-play'); $('#play').setAttribute('aria-label', 'Играть'); draw(); });
+  video.addEventListener('pause', function () { if (holding) { draw(); return; } $('#play use').setAttribute('href', '#i-play'); $('#play').setAttribute('aria-label', 'Играть'); draw(); });
   $('#seek').addEventListener('input', function () { video.currentTime = parseFloat($('#seek').value); });
   /* Горячие клавиши: пробел — пуск/пауза; ← → — кадр назад/вперёд (с Shift — секунда); I и O — начало и конец; S — сохранить */
   document.addEventListener('keydown', function (e) {
@@ -825,7 +862,7 @@
   function renderMarks() {
     var it = item(), list = $('#markList'); if (!list) return;
     list.replaceChildren(); if (!it || !it.marks) return;
-    var NAMES = { arrow: 'Стрелка', frame: 'Рамка', emoji: 'Смайл' };
+    var NAMES = { arrow: 'Стрелка', frame: 'Рамка', emoji: 'Смайл', blur: 'Размытие', mosaic: 'Мозаика' };
     it.marks.forEach(function (m, idx) {
       var row = el('div', 'mk-row'); row.setAttribute('role', 'listitem');
       row.appendChild(el('div', 'mk-head', NAMES[m.type] + ' ' + (idx + 1) + ' · ' + fmtTime(m.start) + ' – ' + fmtTime(m.end)));
@@ -835,10 +872,16 @@
         lb.append(sp, inp); return lb;
       }
       function btn(text, fn) { var b = el('button', 'btn btn-outlined btn-sm', text); b.type = 'button'; b.addEventListener('click', fn); return b; }
-      row.append(slider('Слева направо', 0, 1, 0.01, m.x, function (v) { m.x = v; }), slider('Сверху вниз', 0, 1, 0.01, m.y, function (v) { m.y = v; }),
-        slider('Размер', 0.03, 0.8, 0.01, m.s, function (v) { m.s = v; }), slider('Поворот', -180, 180, 5, m.rot, function (v) { m.rot = v; }));
+      var hide = m.type === 'blur' || m.type === 'mosaic';
+      row.append(slider('Слева направо', 0, 1, 0.01, m.x, function (v) { m.x = v; }), slider('Сверху вниз', 0, 1, 0.01, m.y, function (v) { m.y = v; }));
+      if (hide) row.append(slider('Ширина', 0.03, 1, 0.01, m.w, function (v) { m.w = v; }), slider('Высота', 0.03, 1, 0.01, m.h, function (v) { m.h = v; }), slider('Сила', 0.03, 0.5, 0.01, m.s, function (v) { m.s = v; }));
+      else row.append(slider('Размер', 0.03, 0.8, 0.01, m.s, function (v) { m.s = v; }), slider('Поворот', -180, 180, 5, m.rot, function (v) { m.rot = v; }));
       var tools = el('div', 'row'); tools.style.margin = '0';
-      if (m.type === 'emoji') {
+      if (hide) {
+        var shp = el('select', 'select'); shp.setAttribute('aria-label', 'Форма области');
+        [['rect', 'Прямоугольник'], ['oval', 'Овал']].forEach(function (p) { var o = el('option', '', p[1]); o.value = p[0]; if (p[0] === (m.shape || 'rect')) o.selected = true; shp.appendChild(o); });
+        shp.addEventListener('change', function () { m.shape = shp.value; marksChanged(); }); tools.appendChild(shp);
+      } else if (m.type === 'emoji') {
         var sel = el('select', 'select'); sel.setAttribute('aria-label', 'Какой смайл');
         AV.MARK_EMOJI.forEach(function (e) { var o = el('option', '', e); o.value = e; if (e === m.emo) o.selected = true; sel.appendChild(o); });
         sel.addEventListener('change', function () { m.emo = sel.value; marksChanged(); }); tools.appendChild(sel);
@@ -857,12 +900,78 @@
     var it = item(); if (!it || busy) return;
     if ((it.marks || []).length >= 50) { toast('Наклеек уже много: удалите лишние.', true); return; }
     var t = Math.max(it.start, Math.min(video.currentTime, it.end - 0.3));
-    it.marks = (it.marks || []).concat([{ type: type, x: 0.5, y: 0.5, s: type === 'frame' ? 0.3 : 0.2, rot: 0, color: type === 'arrow' ? '#ff3b30' : '#ffd60a', emo: AV.MARK_EMOJI[0], start: t, end: Math.min(it.end, t + 3) }]);
+    var hideT = type === 'blur' || type === 'mosaic';
+    it.marks = (it.marks || []).concat([{ type: type, x: 0.5, y: 0.5, s: hideT ? 0.15 : type === 'frame' ? 0.3 : 0.2, w: 0.3, h: 0.2, shape: 'rect', rot: 0, color: type === 'arrow' ? '#ff3b30' : '#ffd60a', emo: AV.MARK_EMOJI[0], start: t, end: Math.min(it.end, t + 3) }]);
     renderMarks(); marksChanged(); toast('Наклейка добавлена: она на месте, где стоит бегунок, и держится 3 секунды.');
   }
   $('#markArrow').addEventListener('click', function () { addMark('arrow'); });
   $('#markFrame').addEventListener('click', function () { addMark('frame'); });
   $('#markEmoji').addEventListener('click', function () { addMark('emoji'); });
+  $('#markBlur').addEventListener('click', function () { addMark('blur'); });
+  $('#markMosaic').addEventListener('click', function () { addMark('mosaic'); });
+
+  /* ---------- стоп-кадры ---------- */
+  var FRZ_DURS = [1, 2, 3, 5];
+  function frzChanged(it) { updateInfo(); updateEstimate(); tlPaint(it); draw(); }
+  function renderFrz() {
+    var it = item(), list = $('#frzList'); if (!list) return;
+    list.replaceChildren(); if (!it) return;
+    var fs = (it.frz || []).slice().sort(function (x, y) { return x.t - y.t; });
+    $('#frzStatus').textContent = fs.length ? 'Стоп-кадров: ' + fs.length + '.' : 'Поставьте бегунок на нужный кадр и нажмите кнопку.';
+    fs.forEach(function (f) {
+      var row = el('div', 'sc-row'); row.setAttribute('role', 'listitem');
+      var lb = el('span', 'sp-lb'); lb.append(el('span', 'mono', fmtTime(f.t)));
+      var sel = el('select', 'select'); sel.setAttribute('aria-label', 'Сколько секунд стоит кадр');
+      FRZ_DURS.forEach(function (v) { var o = el('option', '', String(v)); o.value = v; if (v === f.dur) o.selected = true; sel.appendChild(o); });
+      sel.addEventListener('change', function () { f.dur = +sel.value; frzChanged(it); });
+      var bd = el('button', 'btn btn-outlined btn-sm', '✕'); bd.type = 'button'; bd.setAttribute('aria-label', 'Удалить стоп-кадр');
+      bd.addEventListener('click', function () { it.frz = it.frz.filter(function (x) { return x !== f; }); renderFrz(); frzChanged(it); });
+      row.append(lb, sel, bd); list.appendChild(row);
+    });
+  }
+  $('#frzAdd').addEventListener('click', function () {
+    var it = item(); if (!it || busy) return;
+    var t = video.currentTime;
+    if (t < it.start || t > it.end - 0.1) { toast('Бегунок должен стоять внутри выбранного фрагмента.', true); return; }
+    if ((it.frz || []).length >= 50) { toast('Стоп-кадров уже много.', true); return; }
+    if ((it.frz || []).some(function (f) { return Math.abs(f.t - t) < 0.2; })) { toast('Здесь уже есть стоп-кадр.', true); return; }
+    it.frz = (it.frz || []).concat([{ t: t, dur: 2 }]); renderFrz(); frzChanged(it);
+    toast('Стоп-кадр добавлен на 2 секунды.');
+  });
+
+  /* ---------- громкость по кускам ---------- */
+  var VOL_LIST = [[0, 'Без звука'], [0.5, 'Тише (50%)'], [1.5, 'Громче (150%)'], [2, 'Громче (200%)'], [3, 'Громче (300%)']];
+  function volChanged(it) { updateInfo(); tlPaint(it); setVol(); }
+  function setVol() {                                          // в превью слышно только до 100%, выше громкость есть лишь в готовом файле
+    var it = item(); if (!it || video.paused) return;
+    var v = it.vol && it.vol.length ? Math.min(1, AV.volAt(it.vol, video.currentTime)) : 1;
+    if (Math.abs(video.volume - v) > 0.02) video.volume = v;
+  }
+  function renderVol() {
+    var it = item(), list = $('#volList'); if (!list) return;
+    list.replaceChildren(); if (!it) return;
+    var vs = (it.vol || []).slice().sort(function (x, y) { return x.start - y.start; });
+    $('#volStatus').textContent = vs.length ? 'Кусков: ' + vs.length + '.' : 'Кусок начнётся с места, где стоит бегунок.';
+    vs.forEach(function (v) {
+      var row = el('div', 'sc-row'); row.setAttribute('role', 'listitem');
+      var lb = el('span', 'sp-lb'); lb.append(el('span', 'mono', fmtTime(v.start) + ' – ' + fmtTime(v.end)));
+      var sel = el('select', 'select'); sel.setAttribute('aria-label', 'Громкость куска');
+      VOL_LIST.forEach(function (p) { var o = el('option', '', p[1]); o.value = p[0]; if (p[0] === v.gain) o.selected = true; sel.appendChild(o); });
+      sel.addEventListener('change', function () { v.gain = +sel.value; volChanged(it); });
+      function mk(text, fn) { var b = el('button', 'btn btn-outlined btn-sm', text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+      var bs = mk('Начало здесь', function () { var t = Math.max(it.start, Math.min(video.currentTime, it.end)); if (t >= v.end - 0.1) { toast('Начало должно быть раньше конца.', true); return; } v.start = t; renderVol(); volChanged(it); });
+      var be = mk('Конец здесь', function () { var t = Math.max(it.start, Math.min(video.currentTime, it.end)); if (t <= v.start + 0.1) { toast('Конец должен быть позже начала.', true); return; } v.end = t; renderVol(); volChanged(it); });
+      var bd = mk('✕', function () { it.vol = it.vol.filter(function (x) { return x !== v; }); renderVol(); volChanged(it); }); bd.setAttribute('aria-label', 'Удалить кусок');
+      row.append(lb, sel, bs, be, bd); list.appendChild(row);
+    });
+  }
+  $('#volAdd').addEventListener('click', function () {
+    var it = item(); if (!it || busy) return;
+    var t = Math.max(it.start, Math.min(video.currentTime, it.end - 0.3));
+    if ((it.vol || []).length >= 100) { toast('Кусков уже много.', true); return; }
+    it.vol = (it.vol || []).concat([{ start: t, end: Math.min(it.end, t + 2), gain: 0 }]); renderVol(); volChanged(it);
+    toast('Кусок добавлен: по умолчанию без звука. Громкость и границы меняйте в списке.');
+  });
 
   /* ---------- скорость кусками ---------- */
   var SPD_LIST = [0.25, 0.5, 0.75, 1.5, 2, 3, 4];
@@ -956,7 +1065,7 @@
     var m = /^(.*?)(\.[^.]*)?$/.exec(it.name), at = cur + 1, n = 0;
     it.scenes.forEach(function (sc, i) {
       if (sc.keep === false) return;
-      var c = Object.assign({}, it, { id: ++uid, url: URL.createObjectURL(it.file), name: m[1] + '_сцена' + (i + 1) + (m[2] || ''), start: sc.start, end: sc.end, cuts: null, scenes: null, caps: it.caps ? it.caps.slice() : [], marks: (it.marks || []).map(function (k) { return Object.assign({}, k); }) });
+      var c = Object.assign({}, it, { id: ++uid, url: URL.createObjectURL(it.file), name: m[1] + '_сцена' + (i + 1) + (m[2] || ''), start: sc.start, end: sc.end, cuts: null, scenes: null, caps: it.caps ? it.caps.slice() : [] }, editsFor(it, sc.start, sc.end));
       Q.splice(at++, 0, c); n++;
     });
     if (!n) { toast('Отметьте хотя бы одну сцену.', true); return; }
@@ -1124,7 +1233,7 @@
     group.forEach(function (g) {
       var r = rparams(g);
       (clip ? clipP : piecesOf(g)).forEach(function (pc) {
-        segs.push({ file: g.file, start: pc.start, end: pc.end, speed: pc.speed, dur: g.dur, r: r, load: function () { return exportVideoFor(g); } });
+        segs.push({ file: g.file, start: pc.start, end: pc.end, speed: pc.speed, frz: !!pc.frz, vol: g.vol && g.vol.length ? g.vol : null, dur: g.dur, r: r, load: function () { return exportVideoFor(g); } });
       });
     });
     var common = {
@@ -1422,7 +1531,7 @@
   var projArmed = false, projLast = '', projRec = null;
   function projSnap() {
     return { v: 1, ts: Date.now(), items: Q.map(function (it) {
-      return { name: it.name, size: it.file.size, start: it.start, end: it.end, cuts: it.cuts, caps: it.caps, tap: it.tap, rot: it.rot, fh: it.fh, fv: it.fv, spd: it.spd || [], marks: it.marks || [] };
+      return { name: it.name, size: it.file.size, start: it.start, end: it.end, cuts: it.cuts, caps: it.caps, tap: it.tap, rot: it.rot, fh: it.fh, fv: it.fv, spd: it.spd || [], marks: it.marks || [], frz: it.frz || [], vol: it.vol || [] };
     }) };
   }
   setInterval(function () {                               // раз в пару секунд сверяем и пишем только если что-то поменялось
@@ -1456,10 +1565,11 @@
       it.cuts = sv.cuts ? sv.cuts.filter(function (c) { return c[0] < it.dur; }) : null; if (it.cuts && !it.cuts.length) it.cuts = null;
       it.caps = sv.caps.filter(function (c) { return c.start < it.dur; }); it.tap = sv.tap;
       it.marks = (sv.marks || []).filter(function (k) { return k.start < it.dur; });
+      it.frz = (sv.frz || []).filter(function (f) { return f.t < it.dur; }); it.vol = (sv.vol || []).filter(function (v) { return v.start < it.dur; });
       it.spd = (sv.spd || []).filter(function (r) { return r.start < it.dur; }); it.rot = sv.rot; it.fh = sv.fh; it.fv = sv.fv; it.track = null; it.noFace = false; it.stab = null;
     });
     if (m.settings) Object.keys(m.settings).forEach(function (k) { set(k, m.settings[k]); });
-    var c = item(); if (c) { syncTrim(c); video.currentTime = c.start; syncUI(); updateInfo(); updateEstimate(); renderCaps(); renderSpd(); renderMarks(); draw(); }
+    var c = item(); if (c) { syncTrim(c); video.currentTime = c.start; syncUI(); updateInfo(); updateEstimate(); renderCaps(); renderSpd(); renderMarks(); renderFrz(); renderVol(); draw(); }
     toast(ordered.length < m.items.length ? 'Открыто видео: ' + ordered.length + ' из ' + m.items.length + '. Остальных среди выбранных не нашлось.' : 'Проект открыт.');
   });
   $('#projDrop').addEventListener('click', async function () { await AV.project.clear(); projRec = null; $('#projBar').hidden = true; toast('Проект забыт.'); });
@@ -1507,7 +1617,7 @@
     parts.forEach(function (pr, k) {
       var cuts = it.cuts ? it.cuts.map(function (c) { return [Math.max(c[0], pr[0]), Math.min(c[1], pr[1])]; }).filter(function (c) { return c[1] - c[0] > 0.05; }) : null;
       var c2 = Object.assign({}, it, { id: ++uid, url: URL.createObjectURL(it.file), name: m[1] + '_часть' + (k + 1) + (m[2] || ''), start: pr[0], end: pr[1], cuts: cuts && cuts.length > 1 ? cuts : null,
-        spd: (it.spd || []).filter(function (r) { return r.end > pr[0] && r.start < pr[1]; }).map(function (r) { return { start: Math.max(r.start, pr[0]), end: Math.min(r.end, pr[1]), speed: r.speed }; }), scenes: null, caps: it.caps ? it.caps.slice() : [], marks: (it.marks || []).map(function (k) { return Object.assign({}, k); }) });
+        scenes: null, caps: it.caps ? it.caps.slice() : [] }, editsFor(it, pr[0], pr[1]));
       if (cuts && cuts.length === 1) { c2.start = cuts[0][0]; c2.end = cuts[0][1]; }
       Q.splice(at++, 0, c2);
     });

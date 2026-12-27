@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="av-version" content="2.14.1">
+<meta name="av-version" content="2.15.0">
 <meta name="theme-color" content="#0f0f14">
 <meta name="description" content="Меняет формат видео без обрезки: Reels, Shorts, пост 4:5, YouTube. Всё работает в браузере, видео никуда не загружается.">
 <title>Aspect Studio Video</title>
@@ -354,11 +354,13 @@
       <!-- ===== Скорость кусками ===== -->
       <section class="card" data-tab="video" id="markCard">
         <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> Наклейки</div>
-        <p class="note" style="margin-top:0">Стрелка, рамка или смайл поверх видео на нужное время. Положение, размер и поворот меняются ползунками, результат виден в превью.</p>
+        <p class="note" style="margin-top:0">Стрелка, рамка или смайл поверх видео на нужное время, а также размытие и мозаика, чтобы скрыть номер, лицо или адрес. Положение, размер и поворот меняются ползунками, результат виден в превью. За движущимся предметом область не следует: ставьте её на нужное время.</p>
         <div class="row" style="margin:0">
           <button type="button" class="btn btn-tonal btn-sm" id="markArrow">Стрелка</button>
           <button type="button" class="btn btn-tonal btn-sm" id="markFrame">Рамка</button>
           <button type="button" class="btn btn-tonal btn-sm" id="markEmoji">Смайл</button>
+          <button type="button" class="btn btn-tonal btn-sm" id="markBlur">Размыть область</button>
+          <button type="button" class="btn btn-tonal btn-sm" id="markMosaic">Мозаика</button>
         </div>
         <div class="sc-list" id="markList" role="list"></div>
       </section>
@@ -374,6 +376,22 @@
       </section>
 
       <!-- ===== Длинное видео ===== -->
+      <section class="card" data-tab="video" id="frzCard">
+        <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> Стоп-кадр</div>
+        <p class="note" style="margin-top:0">Останавливает картинку на несколько секунд в том месте, где стоит бегунок. Звук на это время молчит.</p>
+        <div class="row" style="margin:0"><button type="button" class="btn btn-tonal btn-sm" id="frzAdd">Заморозить здесь</button></div>
+        <p class="note" id="frzStatus" aria-live="polite"></p>
+        <div class="sc-list" id="frzList" role="list"></div>
+      </section>
+
+      <section class="card" data-tab="video" id="volCard">
+        <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg> Громкость по кускам</div>
+        <p class="note" style="margin-top:0">Заглушите шум или сделайте тише и громче только нужный момент. Переходы плавные. Громче 100% слышно только в готовом файле, не в превью.</p>
+        <div class="row" style="margin:0"><button type="button" class="btn btn-tonal btn-sm" id="volAdd">Добавить кусок</button></div>
+        <p class="note" id="volStatus" aria-live="polite"></p>
+        <div class="sc-list" id="volList" role="list"></div>
+      </section>
+
       <section class="card" data-tab="video" id="partCard">
         <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Длинное видео</div>
         <p class="note" style="margin-top:0">Часовой ролик можно разрезать на части, и каждая сохранится отдельным файлом. Это легче для памяти и для отправки. Затухание в начале и конце будет у каждой части.</p>

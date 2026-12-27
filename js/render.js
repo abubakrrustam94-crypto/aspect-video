@@ -346,11 +346,32 @@
   /* Наклейки поверх видео: стрелка, рамка, смайл. m = { type, x, y, s, rot, color, emo, start, end }: x, y и s в долях кадра,
      start и end в секундах исходника (как у подписей). */
   AV.MARK_EMOJI = ['😀', '😍', '🔥', '👍', '❤️', '⭐', '😂', '🎉'];
-  AV.drawMarks = function (ctx, W, H, marks, t) {
+  function mkCanvas(w, h) {
+    if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+    var c = document.createElement('canvas'); c.width = w; c.height = h; return c;
+  }
+  /* Размытие и мозаика: область m (центр x, y; ширина w и высота h в долях кадра; s — сила) уменьшаем и растягиваем обратно
+     (размытие с плавным, мозаика с резким увеличением). Без ctx.filter, он есть не везде. */
+  function hideArea(ctx, W, H, m) {
+    var mn = Math.min(W, H), w = Math.max(8, m.w * W), h = Math.max(8, m.h * H), x = m.x * W - w / 2, y = m.y * H - h / 2;
+    var x0 = Math.max(0, Math.floor(x)), y0 = Math.max(0, Math.floor(y)), x1 = Math.min(W, Math.ceil(x + w)), y1 = Math.min(H, Math.ceil(y + h)), rw = x1 - x0, rh = y1 - y0;
+    if (rw < 2 || rh < 2) return;
+    var blk = Math.max(4, m.s * mn * 0.12) * (m.type === 'blur' ? 1.6 : 1), sw = Math.max(1, Math.round(rw / blk)), sh = Math.max(1, Math.round(rh / blk));
+    var small = mkCanvas(sw, sh), sc = small.getContext('2d'); sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'high';
+    sc.drawImage(ctx.canvas, x0, y0, rw, rh, 0, 0, sw, sh);
+    ctx.save(); ctx.beginPath();
+    if (m.shape === 'oval') ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 6.2832); else ctx.rect(x, y, w, h);
+    ctx.clip(); ctx.imageSmoothingEnabled = m.type === 'blur'; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(small, 0, 0, sw, sh, x0, y0, rw, rh); ctx.restore();
+  }
+  /* pass: 'under' — только размытие и мозаика (до подписей), 'over' — остальное, без значения — всё подряд */
+  AV.drawMarks = function (ctx, W, H, marks, t, pass) {
     var mn = Math.min(W, H);
     for (var i = 0; i < marks.length; i++) {
-      var m = marks[i];
+      var m = marks[i], hide = m.type === 'blur' || m.type === 'mosaic';
       if (t < m.start || t > m.end) continue;
+      if ((pass === 'under' && !hide) || (pass === 'over' && hide)) continue;
+      if (hide) { hideArea(ctx, W, H, m); continue; }
       ctx.save();
       ctx.translate(m.x * W, m.y * H); ctx.rotate((m.rot || 0) * Math.PI / 180);
       var sz = m.s * mn, lw = Math.max(3, mn * 0.009);
@@ -375,14 +396,29 @@
     }
   };
 
+  /* Громкость по кускам: список { start, end, gain }; вокруг куска плавные 0,12 с, чтобы не щёлкало. Куски перемножаются. */
+  AV.volAt = function (vs, t) {
+    var f = 1, R = 0.12;
+    for (var i = 0; i < vs.length; i++) {
+      var q = vs[i], w;
+      if (t >= q.start && t <= q.end) w = 1;
+      else if (t < q.start && t > q.start - R) w = (t - (q.start - R)) / R;
+      else if (t > q.end && t < q.end + R) w = 1 - (t - q.end) / R;
+      else continue;
+      f *= 1 + (q.gain - 1) * w;
+    }
+    return f;
+  };
+
   AV.renderAt = function (ctx, W, H, video, r, tSrc, tOut) {
     var o = AV.getOriented(video, r.rot, r.fh, r.fv);
     if (r.stab && r.stab.track && r.stab.track.length) o = applyStab(o, AV.stabAt(r.stab, tSrc), r.stab.zoom);
     AV.drawFrame(ctx, W, H, o.src, o.sw, o.sh, {
       mode: r.mode, color: r.color, zoom: r.zoom, focus: r.focusAt ? r.focusAt(tSrc) : null
     });
+    if (r.marks && r.marks.length) AV.drawMarks(ctx, W, H, r.marks, tSrc, 'under');
     if (r.caps && r.caps.length) AV.drawCaptions(ctx, W, H, r.caps, r.capStyle, tSrc);
-    if (r.marks && r.marks.length) AV.drawMarks(ctx, W, H, r.marks, tSrc);
+    if (r.marks && r.marks.length) AV.drawMarks(ctx, W, H, r.marks, tSrc, 'over');
     AV.drawWatermark(ctx, W, H, r.wm, r.wmImg, tOut);
     var a = 0;
     if (r.fadeIn > 0 && tOut < r.fadeIn) a = Math.max(a, 1 - tOut / r.fadeIn);

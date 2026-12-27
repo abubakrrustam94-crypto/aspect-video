@@ -44,15 +44,18 @@
       var cuts = Array.isArray(x.cuts) ? x.cuts.filter(function (c) { return Array.isArray(c) && num(c[0]) !== null && num(c[1]) !== null && c[1] > c[0]; }).slice(0, 500).map(function (c) { return [c[0], c[1]]; }) : null;
       var spd = Array.isArray(x.spd) ? x.spd.filter(function (r) { return r && num(r.start) !== null && num(r.end) !== null && r.end > r.start && num(r.speed) !== null && r.speed >= 0.1 && r.speed <= 8; })
         .slice(0, 100).map(function (r) { return { start: r.start, end: r.end, speed: r.speed }; }) : [];
+      var frz = Array.isArray(x.frz) ? x.frz.filter(function (f) { return f && num(f.t) !== null && typeof f.dur === 'number' && isFinite(f.dur); }).slice(0, 50).map(function (f) { return { t: f.t, dur: Math.min(10, Math.max(0.5, f.dur)) }; }) : [];
+      var vol = Array.isArray(x.vol) ? x.vol.filter(function (v) { return v && num(v.start) !== null && num(v.end) !== null && typeof v.gain === 'number' && isFinite(v.gain); }).slice(0, 100).map(function (v) { return { start: v.start, end: v.end, gain: Math.min(4, Math.max(0, v.gain)) }; }) : [];
       var marks = Array.isArray(x.marks) ? x.marks.filter(function (k) {
-        return k && ['arrow', 'frame', 'emoji'].indexOf(k.type) >= 0 && num(k.start) !== null && num(k.end) !== null && typeof k.x === 'number' && typeof k.y === 'number' && typeof k.s === 'number' && isFinite(k.x + k.y + k.s);
+        return k && ['arrow', 'frame', 'emoji', 'blur', 'mosaic'].indexOf(k.type) >= 0 && num(k.start) !== null && num(k.end) !== null && typeof k.x === 'number' && typeof k.y === 'number' && typeof k.s === 'number' && isFinite(k.x + k.y + k.s);
       }).slice(0, 50).map(function (k) {
         return { type: k.type, x: Math.min(1, Math.max(0, k.x)), y: Math.min(1, Math.max(0, k.y)), s: Math.min(0.8, Math.max(0.03, k.s)), rot: typeof k.rot === 'number' && isFinite(k.rot) ? Math.max(-360, Math.min(360, k.rot)) : 0,
-          color: typeof k.color === 'string' && /^#[0-9a-f]{6}$/i.test(k.color) ? k.color : '#ff3b30', emo: typeof k.emo === 'string' && (window.AV && AV.MARK_EMOJI ? AV.MARK_EMOJI.indexOf(k.emo) >= 0 : true) ? k.emo : '😀', start: k.start, end: k.end };
+          color: typeof k.color === 'string' && /^#[0-9a-f]{6}$/i.test(k.color) ? k.color : '#ff3b30', emo: typeof k.emo === 'string' && (window.AV && AV.MARK_EMOJI ? AV.MARK_EMOJI.indexOf(k.emo) >= 0 : true) ? k.emo : '😀', start: k.start, end: k.end,
+          w: typeof k.w === 'number' && isFinite(k.w) ? Math.min(1, Math.max(0.03, k.w)) : 0.3, h: typeof k.h === 'number' && isFinite(k.h) ? Math.min(1, Math.max(0.03, k.h)) : 0.2, shape: k.shape === 'oval' ? 'oval' : 'rect' };
       }) : [];
       var tap = x.tap && num(x.tap.x) !== null && num(x.tap.y) !== null ? { x: Math.min(1, x.tap.x), y: Math.min(1, x.tap.y) } : null;
       items.push({
-        name: x.name.slice(0, 300), size: x.size, start: num(x.start) || 0, end: num(x.end), cuts: cuts && cuts.length ? cuts : null, caps: caps, tap: tap, spd: spd, marks: marks,
+        name: x.name.slice(0, 300), size: x.size, start: num(x.start) || 0, end: num(x.end), cuts: cuts && cuts.length ? cuts : null, caps: caps, tap: tap, spd: spd, marks: marks, frz: frz, vol: vol,
         rot: [0, 90, 180, 270].indexOf(x.rot) >= 0 ? x.rot : 0, fh: x.fh === true, fv: x.fv === true
       });
     }

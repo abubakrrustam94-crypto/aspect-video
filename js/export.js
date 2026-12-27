@@ -317,7 +317,7 @@
         var fsv = await frames(g, vid); feeder = null;
         if (ip) ip.reset();
         if (audioOn) {
-          var dr = o.mute ? null : await getAudio(g);
+          var dr = o.mute || g.frz ? null : await getAudio(g);
           feeder = await makeSegAudio(aenc, function () { return aerr; }, dr && dr.open ? dr : null, g, ns[s2] / fps, sampleOff, o, outDur, spd[s2], segs);
         }
         for (var i = 0; i < ns[s2]; i++) {
@@ -495,6 +495,7 @@
                 if (o.fadeIn > 0 && tt < o.fadeIn) gg *= tt / o.fadeIn;
                 if (o.fadeOut > 0 && outDur - tt < o.fadeOut) gg *= Math.max(0, (outDur - tt) / o.fadeOut);
                 var pos = s0 + j * step, i0 = Math.floor(pos), a = get(ch, i0), b = get(ch, i0 + 1);
+                if (g.vol && g.vol.length) gg *= AV.volAt(g.vol, pos / sr);
                 var sv = (a + (b - a) * (pos - i0)) * gg;
                 data[base + k] = sv > 1 ? 1 : sv < -1 ? -1 : sv;
               }
