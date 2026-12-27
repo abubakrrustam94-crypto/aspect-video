@@ -396,6 +396,42 @@
     }
   };
 
+  /* Цвет: яркость, контраст, насыщенность, тепло и готовые фильтры. c = { b, c, s, w, f }.
+     Считаем сами по пикселям (ctx.filter есть не везде); таблица на канал + одно смешивание с яркостью для насыщенности. */
+  var GRADE_PRESETS = { bw: { s: -100, c: 8 }, sepia: { s: -30, c: 5, sepia: 1 }, vivid: { s: 35, c: 12 }, cool: { w: -25, s: -8 }, warm: { w: 22, s: -12, c: 8, b: -3 }, fade: { c: -20, b: 8, s: -22 } };
+  AV.hasGrade = function (c) { return !!c && (c.b || c.c || c.s || c.w || (c.f && c.f !== 'none')); };
+  AV.colorGrade = function (ctx, W, H, c) {
+    var p = GRADE_PRESETS[c.f] || {}, b = (c.b || 0) + (p.b || 0), ct = (c.c || 0) + (p.c || 0), s = (c.s || 0) + (p.s || 0), w = (c.w || 0) + (p.w || 0);
+    var C = Math.max(-100, Math.min(100, ct)) * 2.55, k = (259 * (C + 255)) / (255 * (259 - C)), add = b * 2.55, sat = Math.max(0, 1 + s / 100);
+    var lr = new Uint8ClampedArray(256), lg = new Uint8ClampedArray(256), lb = new Uint8ClampedArray(256);
+    for (var v = 0; v < 256; v++) {
+      var base = k * (v - 128) + 128 + add;
+      lr[v] = base + w * 0.8; lg[v] = base; lb[v] = base - w * 0.8;
+    }
+    var img = ctx.getImageData(0, 0, W, H), d = img.data, n = d.length, i;
+    for (i = 0; i < n; i += 4) {
+      var R = lr[d[i]], G = lg[d[i + 1]], B = lb[d[i + 2]];
+      if (sat !== 1) { var L = 0.299 * R + 0.587 * G + 0.114 * B; R = L + (R - L) * sat; G = L + (G - L) * sat; B = L + (B - L) * sat; }
+      if (p.sepia) { var r2 = 0.393 * R + 0.769 * G + 0.189 * B, g2 = 0.349 * R + 0.686 * G + 0.168 * B, b2 = 0.272 * R + 0.534 * G + 0.131 * B; R = r2; G = g2; B = b2; }
+      d[i] = R; d[i + 1] = G; d[i + 2] = B;
+    }
+    ctx.putImageData(img, 0, 0);
+  };
+  /* Переход на стыке двух видео: p от 0 (кадр как есть) до 1 (закрыт полностью). out — уходящий кадр, иначе входящий. */
+  var tmpTr = null;
+  AV.applyTransition = function (ctx, W, H, type, p, out) {
+    if (!(p > 0.001)) return;
+    var e = p * p * (3 - 2 * p);
+    if (type === 'dip' || type === 'flash') { ctx.fillStyle = (type === 'flash' ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + Math.min(1, p).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+    else if (type === 'wipe') { ctx.fillStyle = '#000'; if (out) ctx.fillRect(0, 0, Math.ceil(e * W), H); else ctx.fillRect(Math.floor((1 - e) * W), 0, Math.ceil(e * W) + 1, H); }
+    else if (type === 'slide') {
+      if (!tmpTr) tmpTr = mkCanvas(W, H);
+      if (tmpTr.width !== W || tmpTr.height !== H) { tmpTr.width = W; tmpTr.height = H; }
+      var tc = tmpTr.getContext('2d'); tc.drawImage(ctx.canvas, 0, 0);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.drawImage(tmpTr, Math.round(out ? -e * W : e * W), 0);
+    }
+  };
+
   /* Громкость по кускам: список { start, end, gain }; вокруг куска плавные 0,12 с, чтобы не щёлкало. Куски перемножаются. */
   AV.volAt = function (vs, t) {
     var f = 1, R = 0.12;
@@ -416,6 +452,7 @@
     AV.drawFrame(ctx, W, H, o.src, o.sw, o.sh, {
       mode: r.mode, color: r.color, zoom: r.zoom, focus: r.focusAt ? r.focusAt(tSrc) : null
     });
+    if (r.grade) AV.colorGrade(ctx, W, H, r.grade);
     if (r.marks && r.marks.length) AV.drawMarks(ctx, W, H, r.marks, tSrc, 'under');
     if (r.caps && r.caps.length) AV.drawCaptions(ctx, W, H, r.caps, r.capStyle, tSrc);
     if (r.marks && r.marks.length) AV.drawMarks(ctx, W, H, r.marks, tSrc, 'over');

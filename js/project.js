@@ -55,7 +55,7 @@
       }) : [];
       var tap = x.tap && num(x.tap.x) !== null && num(x.tap.y) !== null ? { x: Math.min(1, x.tap.x), y: Math.min(1, x.tap.y) } : null;
       items.push({
-        name: x.name.slice(0, 300), size: x.size, start: num(x.start) || 0, end: num(x.end), cuts: cuts && cuts.length ? cuts : null, caps: caps, tap: tap, spd: spd, marks: marks, frz: frz, vol: vol,
+        name: x.name.slice(0, 300), size: x.size, start: num(x.start) || 0, end: num(x.end), cuts: cuts && cuts.length ? cuts : null, caps: caps, tap: tap, spd: spd, marks: marks, frz: frz, vol: vol, rev: x.rev === true,
         rot: [0, 90, 180, 270].indexOf(x.rot) >= 0 ? x.rot : 0, fh: x.fh === true, fv: x.fv === true
       });
     }

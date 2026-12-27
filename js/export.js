@@ -320,12 +320,16 @@
           var dr = o.mute || g.frz ? null : await getAudio(g);
           feeder = await makeSegAudio(aenc, function () { return aerr; }, dr && dr.open ? dr : null, g, ns[s2] / fps, sampleOff, o, outDur, spd[s2], segs);
         }
+        var trN = o.trans ? Math.max(1, Math.round(o.trans.dur * fps)) : 0, nIn = g.tIn ? Math.min(trN, Math.floor(ns[s2] / 2)) : 0, nOut = g.tOut ? Math.min(trN, Math.floor(ns[s2] / 2)) : 0;
+        g.trInD = nIn / fps; g.trOutD = nOut / fps;          // звук на стыке затихает так же, как картинка
         for (var i = 0; i < ns[s2]; i++) {
           if (o.signal.aborted) throw abortErr();
           if (encErr) throw encErr;
-          var ts = Math.min(g.start + (i / fps) * spd[s2], Math.max(g.start, g.end - 0.001));
+          var ts = g.rev ? Math.max(g.start, g.end - 0.001 - (i / fps) * spd[s2]) : Math.min(g.start + (i / fps) * spd[s2], Math.max(g.start, g.end - 0.001));
           var img = ip && spd[s2] < 1 && fsv.fps >= 5 ? await smoothFrame(fsv, ip, ts) : await fsv.at(ts);
           AV.renderAt(ctx, W, H, img, rr, ts, fi / fps + (o.tOff || 0));
+          if (nIn && i < nIn) AV.applyTransition(ctx, W, H, o.trans.type, 1 - (i + 0.5) / nIn, false);
+          if (nOut && i >= ns[s2] - nOut) AV.applyTransition(ctx, W, H, o.trans.type, (i - (ns[s2] - nOut) + 0.5) / nOut, true);
           var init = { timestamp: Math.round((fi * 1e6) / fps), duration: Math.round(1e6 / fps) }, frame;
           try { frame = new VideoFrame(canvas, Object.assign({ colorSpace: cs }, init)); } catch (e0) { frame = new VideoFrame(canvas, init); }
           venc.encode(frame, { keyFrame: fi % keyEvery === 0 });
@@ -455,6 +459,22 @@
       gain *= o.normGain.get(g.file);
     }
     var reader = au ? au.open(g.start) : null, blocks = [], bi = 0, rend = false;
+    if (reader && g.rev) {                               // реверс: читаем отрезок целиком (его длину ограничивает приложение) и переворачиваем
+      var RL = new Float32Array(Math.max(1, s1 - s0)), RR = new Float32Array(Math.max(1, s1 - s0)), rb;
+      try {
+        while ((rb = await reader.next())) {
+          if (o.signal.aborted) throw abortErr();
+          if (rb.pos >= s1) break;
+          for (var rc = 0; rc < 2; rc++) {
+            var src = rb.ch[Math.min(rc, rb.ch.length - 1)], dst = rc ? RR : RL;
+            for (var rp = Math.max(0, s0 - rb.pos); rp < src.length && rb.pos + rp < s1; rp++) dst[rb.pos + rp - s0] = src[rp];
+          }
+        }
+      } finally { reader.close(); }
+      RL.reverse(); RR.reverse();
+      var gaveRev = false;
+      reader = { next: async function () { if (gaveRev) return null; gaveRev = true; return { pos: s0, ch: [RL, RR] }; }, close: function () { /* ничего */ } };
+    }
     async function ensure(upTo) {                      // подгружаем блоки, пока не покроем сэмпл upTo
       while (!rend) {
         var last = blocks[blocks.length - 1];
@@ -496,6 +516,8 @@
                 if (o.fadeOut > 0 && outDur - tt < o.fadeOut) gg *= Math.max(0, (outDur - tt) / o.fadeOut);
                 var pos = s0 + j * step, i0 = Math.floor(pos), a = get(ch, i0), b = get(ch, i0 + 1);
                 if (g.vol && g.vol.length) gg *= AV.volAt(g.vol, pos / sr);
+                if (g.trInD > 0 && j / SR < g.trInD) gg *= j / SR / g.trInD;
+                if (g.trOutD > 0 && (len - j) / SR < g.trOutD) gg *= Math.max(0, (len - j) / SR / g.trOutD);
                 var sv = (a + (b - a) * (pos - i0)) * gg;
                 data[base + k] = sv > 1 ? 1 : sv < -1 ? -1 : sv;
               }

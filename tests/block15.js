@@ -1,4 +1,4 @@
-/* Тест v2.15.1: полный экран. node tests/block15.js <папка-сайта> <папка-фикстур> */
+/* Тест v2.16.1: полный экран. node tests/block15.js <папка-сайта> <папка-фикстур> */
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const [root, fx] = process.argv.slice(2);
 const mime = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/json', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.json': 'application/json' };
@@ -7,7 +7,7 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const errs = [];
   for (const mode of ['системный', 'запасной (без Fullscreen API)']) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 800 } });
-    await ctx.addInitScript(() => { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.15.1'); });
+    await ctx.addInitScript(() => { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.16.1'); });
     if (mode !== 'системный') await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; Element.prototype.webkitRequestFullscreen = undefined; });
     const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('http://localhost:8797/index.html'); await pg.waitForSelector('#uploadBtn');
@@ -31,6 +31,22 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
     ok((await st()).fs, mode + ': клавиша F включает полный экран');
     await pg.keyboard.press('f'); await pg.waitForTimeout(500);
     ok(!(await st()).fs, mode + ': клавиша F выключает');
+    await ctx.close();
+  }
+  /* телефон: панель управления должна стоять сразу под картинкой, не пересекаться с ней и не уходить к нижнему краю (там системные подсказки) */
+  for (const vp of [{ width: 360, height: 780 }, { width: 780, height: 360 }]) {
+    const ctx = await b.newContext({ viewport: vp });
+    await ctx.addInitScript(() => { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.16.1'); });
+    const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(e.message));
+    await pg.goto('http://localhost:8797/index.html'); await pg.waitForSelector('#uploadBtn');
+    await pg.setInputFiles('#fileInput', path.join(fx, 'a.webm')); await pg.waitForSelector('#previewCard:not([hidden])', { timeout: 30000 }); await pg.waitForTimeout(1500);
+    await pg.click('#fsBtn'); await pg.waitForTimeout(700);
+    const m = await pg.evaluate(() => { const r = id => { const q = document.querySelector(id).getBoundingClientRect(); return { t: q.top, b: q.bottom, l: q.left, r: q.right }; }; return { cv: r('#preview'), tr: r('.transport'), h: innerHeight }; });
+    const name = vp.width + '×' + vp.height;
+    ok(m.tr.t >= m.cv.b - 0.5, name + ': панель не перекрывает картинку (картинка до ' + Math.round(m.cv.b) + ', панель с ' + Math.round(m.tr.t) + ')');
+    ok(m.tr.t - m.cv.b < 40, name + ': панель сразу под картинкой');
+    ok(m.tr.b <= m.h * 0.87 || vp.height < vp.width, name + ': панель выше нижней зоны жестов (' + Math.round(m.tr.b) + ' из ' + m.h + ')');
+    ok(m.tr.b <= m.h && m.cv.t >= 0, name + ': всё помещается на экране');
     await ctx.close();
   }
   ok(errs.length === 0, 'нет ошибок страницы ' + errs.join(' | '));

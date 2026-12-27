@@ -88,6 +88,7 @@
   function stabOk(it) {
     return !!(it.stab && it.stab.level === S.stab && it.stab.from <= it.start + 0.05 && it.stab.to >= it.end - 0.05);
   }
+  function gradeObj() { var g = { b: S.colBright, c: S.colContrast, s: S.colSat, w: S.colWarm, f: S.colFilter }; return AV.hasGrade(g) ? g : null; }
   function rparams(it) {
     return {
       rot: it.rot, fh: it.fh, fv: it.fv, mode: S.mode, color: S.color,
@@ -97,6 +98,7 @@
       marks: it.marks && it.marks.length ? it.marks : null,
       capStyle: { pos: S.capPos, size: S.capSize, color: S.capColor, box: S.capBox, look: S.capLook, font: S.capFont, hi: S.capHi },
       zoom: S.mode === 'crop' ? S.cropZoom : 1,
+      grade: gradeObj(),
       wm: wmObj(), wmImg: wmImg
     };
   }
@@ -387,7 +389,7 @@
     try { await loadVideo(it); } catch (e) { toast('Не удалось показать видео «' + it.name + '».', true); return; }
     syncTrim(it);
     try { video.currentTime = Math.min(it.start + 0.05, it.dur / 2); } catch (e2) { /* ничего */ }
-    syncUI(); updateInfo(); draw(); renderCaps(); updateStabStatus(); updateSilStatus(); renderScenes(); renderSpd(); renderMarks(); renderFrz(); renderVol(); AV.renderInfo(it);
+    syncUI(); updateInfo(); draw(); renderCaps(); updateStabStatus(); updateSilStatus(); renderScenes(); renderSpd(); renderMarks(); renderFrz(); renderVol(); renderRev(); AV.renderInfo(it);
     makeStrip(it);
     if (S.mode === 'crop' && S.faceTrack && !it.track && !it.noFace) runFaces(it);
   }
@@ -911,6 +913,24 @@
   $('#markBlur').addEventListener('click', function () { addMark('blur'); });
   $('#markMosaic').addEventListener('click', function () { addMark('mosaic'); });
 
+  /* ---------- цвет, реверс ---------- */
+  $('#colReset').addEventListener('click', function () { ['colBright', 'colContrast', 'colSat', 'colWarm', 'colFilter'].forEach(function (k) { set(k, DEF[k]); }); draw(); toast('Цвет сброшен.'); });
+  function renderRev() {
+    var it = item(), b = $('#revBtn'); if (!b) return;
+    var on = !!(it && it.rev);
+    b.textContent = on ? 'Выключить реверс' : 'Включить реверс';
+    $('#revStatus').textContent = on ? 'Реверс включён: видео пойдёт задом наперёд в готовом файле.' : 'Реверс выключен.';
+  }
+  $('#revBtn').addEventListener('click', function () {
+    var it = item(); if (!it || busy) return;
+    if (!it.rev) {
+      var len = piecesOf(it).reduce(function (acc, p) { return acc + (p.end - p.start); }, 0);
+      if (len > 60.5) { toast('Реверс работает для фрагмента до 60 секунд. Сначала обрежьте видео.', true); return; }
+    }
+    it.rev = !it.rev; renderRev();
+    toast(it.rev ? 'Реверс включён. В превью играет как обычно: проверьте кнопкой «Показать 3 с» или сохраните.' : 'Реверс выключен.');
+  });
+
   /* ---------- стоп-кадры ---------- */
   var FRZ_DURS = [1, 2, 3, 5];
   function frzChanged(it) { updateInfo(); updateEstimate(); tlPaint(it); draw(); }
@@ -1254,11 +1274,17 @@
     var o = outSize(group[0], clip ? Math.min(S.short || 480, 480) : null, fmt);
     var clipP = clip ? piecesIn(group[0], [[clip.start, clip.end]]) : null;
     var dur = clip ? clipP.reduce(function (a, p) { return a + (p.end - p.start) / p.speed; }, 0) : groupDur(group), fps = clip ? Math.min(S.fps, 30) : outFps(dur), segs = [];
-    group.forEach(function (g) {
-      var r = rparams(g);
-      (clip ? clipP : piecesOf(g)).forEach(function (pc) {
-        segs.push({ file: g.file, start: pc.start, end: pc.end, speed: pc.speed, frz: !!pc.frz, vol: g.vol && g.vol.length ? g.vol : null, dur: g.dur, r: r, load: function () { return exportVideoFor(g); } });
+    group.forEach(function (g, gi) {
+      var r = rparams(g), ps = clip ? clipP : piecesOf(g), at0 = segs.length;
+      if (g.rev) {
+        var srcLen = ps.reduce(function (acc, pc) { return acc + (pc.end - pc.start); }, 0);
+        if (srcLen > 60.5) throw new Error('Реверс работает для фрагмента до 60 секунд. Обрежьте видео или выключите реверс.');
+        ps = ps.slice().reverse();
+      }
+      ps.forEach(function (pc) {
+        segs.push({ file: g.file, start: pc.start, end: pc.end, speed: pc.speed, frz: !!pc.frz, rev: !!g.rev, vol: g.vol && g.vol.length ? g.vol : null, dur: g.dur, r: r, load: function () { return exportVideoFor(g); } });
       });
+      if (segs.length > at0) { if (gi > 0) segs[at0].tIn = true; if (gi < group.length - 1) segs[segs.length - 1].tOut = true; }
     });
     var common = {
       format: fmt, segs: segs, W: o.w, H: o.h, fps: fps, bitrate: bitrateFor(o, fps, dur, !!clip), speed: segs.length === 1 ? segs[0].speed : S.speed,
@@ -1266,6 +1292,7 @@
       tOff: clip ? outAt(group[0], clip.start) - outAt(group[0], group[0].start) : 0,
       /* для записи в реальном времени (только один цельный отрезок) */
       video: video, file: group[0].file, start: segs[0].start, end: segs[0].end, r: segs[0].r,
+      trans: !clip && group.length > 1 && S.transition !== 'none' && S.format !== 'gif' ? { type: S.transition, dur: S.transDur } : null,
       music: !clip && music && S.format !== 'gif' ? { l: music.l, r: music.r, vol: S.musicVol / 100, duck: S.musicDuck, loop: S.musicLoop } : null,
       fast: window.AV_NOFAST ? false : undefined, audioStream: window.AV_NOSTREAM ? false : undefined,   // только для проверок
       onProgress: function (f, t) { setProgress(title, f, t); }, signal: abort.signal
@@ -1282,6 +1309,7 @@
       if (fmt === 'gif' || fmt === 'webm') throw err;
       if (!err || err.message !== 'NO_H264') logError(err, 'WebCodecs');
       if (abort.signal.aborted) throw err;
+      if (segs.some(function (sg) { return sg.rev; })) throw new Error('Реверс работает только в быстром режиме, а он недоступен в этом браузере.');
       if (!single) throw new Error('Склейка и вырезанные паузы работают только в быстром режиме, а он недоступен в этом браузере.' + (err && err.message && err.message !== 'NO_H264' ? ' (' + err.message + ')' : ''));
       toast('Быстрый режим недоступен. Идёт запись в реальном времени, не закрывайте вкладку.', false, { ms: 5000 });
       res = await AV.exportRealtime(common);
@@ -1555,7 +1583,7 @@
   var projArmed = false, projLast = '', projRec = null;
   function projSnap() {
     return { v: 1, ts: Date.now(), items: Q.map(function (it) {
-      return { name: it.name, size: it.file.size, start: it.start, end: it.end, cuts: it.cuts, caps: it.caps, tap: it.tap, rot: it.rot, fh: it.fh, fv: it.fv, spd: it.spd || [], marks: it.marks || [], frz: it.frz || [], vol: it.vol || [] };
+      return { name: it.name, size: it.file.size, start: it.start, end: it.end, cuts: it.cuts, caps: it.caps, tap: it.tap, rot: it.rot, fh: it.fh, fv: it.fv, spd: it.spd || [], marks: it.marks || [], frz: it.frz || [], vol: it.vol || [], rev: !!it.rev };
     }) };
   }
   setInterval(function () {                               // раз в пару секунд сверяем и пишем только если что-то поменялось
@@ -1589,11 +1617,12 @@
       it.cuts = sv.cuts ? sv.cuts.filter(function (c) { return c[0] < it.dur; }) : null; if (it.cuts && !it.cuts.length) it.cuts = null;
       it.caps = sv.caps.filter(function (c) { return c.start < it.dur; }); it.tap = sv.tap;
       it.marks = (sv.marks || []).filter(function (k) { return k.start < it.dur; });
+      it.rev = sv.rev === true;
       it.frz = (sv.frz || []).filter(function (f) { return f.t < it.dur; }); it.vol = (sv.vol || []).filter(function (v) { return v.start < it.dur; });
       it.spd = (sv.spd || []).filter(function (r) { return r.start < it.dur; }); it.rot = sv.rot; it.fh = sv.fh; it.fv = sv.fv; it.track = null; it.noFace = false; it.stab = null;
     });
     if (m.settings) Object.keys(m.settings).forEach(function (k) { set(k, m.settings[k]); });
-    var c = item(); if (c) { syncTrim(c); video.currentTime = c.start; syncUI(); updateInfo(); updateEstimate(); renderCaps(); renderSpd(); renderMarks(); renderFrz(); renderVol(); draw(); }
+    var c = item(); if (c) { syncTrim(c); video.currentTime = c.start; syncUI(); updateInfo(); updateEstimate(); renderCaps(); renderSpd(); renderMarks(); renderFrz(); renderVol(); renderRev(); draw(); }
     toast(ordered.length < m.items.length ? 'Открыто видео: ' + ordered.length + ' из ' + m.items.length + '. Остальных среди выбранных не нашлось.' : 'Проект открыт.');
   });
   $('#projDrop').addEventListener('click', async function () { await AV.project.clear(); projRec = null; $('#projBar').hidden = true; toast('Проект забыт.'); });
@@ -1622,6 +1651,7 @@
   /* ---------- длинное видео: разбить на части ---------- */
   $('#partGo').addEventListener('click', function () {
     var it = item(), min = Math.round(+$('#partMin').value), note = $('#partNote'); if (!it || busy) return;
+    if (it.rev) { note.textContent = 'Сначала выключите реверс: части шли бы в прямом порядке.'; return; }
     if (!(min >= 1 && min <= 240)) { note.textContent = 'Укажите длину части от 1 до 240 минут.'; return; }
     var limit = min * 60, ps = piecesOf(it), parts = [], cur0 = null, acc = 0, i;
     for (i = 0; i < ps.length; i++) {                     // идём по кускам и режем там, где набралась нужная длина результата

@@ -2,7 +2,7 @@
 /* Защита от встраивания в чужую страницу (clickjacking): CSP через meta не умеет frame-ancestors, поэтому проверяем сами */
 if (window.top !== window.self) { document.documentElement.hidden = true; try { window.top.location.href = window.location.href; } catch (e) { /* браузер не разрешил, страница уже скрыта */ } }
 /* Aspect Studio Video — ядро: константы, настройки, журнал ошибок, уведомления. */
-const APP_VERSION = '2.15.1';
+const APP_VERSION = '2.16.1';
 const STORE_KEY = 'aspect-video-v1';
 const ERRLOG_KEY = 'aspect-video-errlog', ERRLOG_MAX = 30;
 const SEEN_KEY = 'aspect-video-seen', COUNT_KEY = 'aspect-video-count', THEME_KEY = 'aspect-video-theme', TAB_KEY = 'aspect-video-tab';
@@ -59,6 +59,7 @@ const DEF = {
   wmOn: false, wmType: 'text', wmText: '@mychannel', wmColor: '#ffffff', wmShadow: true,
   wmOpacity: 70, wmSize: 5, wmPos: 'br', wmMargin: 3, wmAngle: -25, wmWhen: 'all', wmSec: 5,
   capPos: 'bot', capSize: 5, capColor: '#ffffff', capBox: true, capLook: 'classic', capFont: 'sans', capHi: '#ffd54a', cropZoom: 1, musicVol: 50, musicDuck: true, musicLoop: true,
+  colBright: 0, colContrast: 0, colSat: 0, colWarm: 0, colFilter: 'none', transition: 'none', transDur: 0.5,
   stab: 0, format: 'mp4', faceMode: 'largest', concat: false,
   lang: 'auto'
 };
@@ -73,6 +74,8 @@ const SPEC = (() => {
     wmType: E(['text', 'image']), wmColor: H, wmOpacity: N(10, 100), wmSize: N(2, 20), wmMargin: N(0, 15), wmAngle: N(-60, 60), wmSec: N(1, 30),
     wmPos: E(['tl', 't', 'tr', 'l', 'c', 'r', 'bl', 'b', 'br', 'tile']), wmWhen: E(['all', 'first']),
     capPos: E(['top', 'mid', 'bot']), capSize: N(2, 12), capColor: H, capHi: H, capLook: E(['classic', 'shadow', 'karaoke']), capFont: E(['sans', 'serif', 'mono']), cropZoom: N(1, 3), musicVol: N(0, 200),
+    colBright: N(-50, 50), colContrast: N(-50, 50), colSat: N(-100, 100), colWarm: N(-50, 50), colFilter: E(['none', 'bw', 'sepia', 'vivid', 'cool', 'warm', 'fade']),
+    transition: E(['none', 'dip', 'flash', 'wipe', 'slide']), transDur: N(0.2, 2),
     stab: E([0, 1, 2]), format: E(['mp4', 'webm', 'gif']), faceMode: E(['largest', 'left', 'right', 'center', 'tap']), lang: E(['auto', 'ru', 'en']),
     wmText: T(100), nameTpl: T(120), mTitle: T(120)
   };

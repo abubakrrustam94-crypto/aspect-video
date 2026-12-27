@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="av-version" content="2.15.1">
+<meta name="av-version" content="2.16.1">
 <meta name="theme-color" content="#0f0f14">
 <meta name="description" content="Меняет формат видео без обрезки: Reels, Shorts, пост 4:5, YouTube. Всё работает в браузере, видео никуда не загружается.">
 <title>Aspect Studio Video</title>
@@ -304,6 +304,51 @@
         </div>
         <p class="note">«Выровнять» подгоняет среднюю громкость к −14 LUFS, как у YouTube и соцсетей: тихое видео станет громче, слишком громкое тише. Если для этого пришлось бы превысить предел без искажений, громкость поднимается меньше. Громкость и затухание работают в быстром режиме сохранения.</p>
       </section>
+      <section class="card" data-tab="video" id="colorCard">
+        <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> Цвет и фильтры</div>
+        <p class="note" style="margin-top:0">Яркость, контраст, насыщенность, тепло и готовые фильтры. Действует на всё видео, результат виден в превью.</p>
+        <div class="stack">
+          <div><span class="field-label">Фильтр</span>
+            <div class="seg" data-group="colFilter" role="group" aria-label="Фильтр цвета">
+              <button type="button" data-val="none">Без фильтра</button>
+              <button type="button" data-val="bw">Чёрно-белый</button>
+              <button type="button" data-val="sepia">Сепия</button>
+              <button type="button" data-val="vivid">Яркий</button>
+              <button type="button" data-val="cool">Холодный</button>
+              <button type="button" data-val="warm">Тёплый</button>
+              <button type="button" data-val="fade">Выцветший</button>
+            </div>
+          </div>
+          <div><span class="field-label">Яркость</span><div class="range-row"><input type="range" data-key="colBright" min="-50" max="50" step="1" aria-label="Яркость"><output data-out="colBright"></output></div></div>
+          <div><span class="field-label">Контраст</span><div class="range-row"><input type="range" data-key="colContrast" min="-50" max="50" step="1" aria-label="Контраст"><output data-out="colContrast"></output></div></div>
+          <div><span class="field-label">Насыщенность</span><div class="range-row"><input type="range" data-key="colSat" min="-100" max="100" step="1" aria-label="Насыщенность"><output data-out="colSat"></output></div></div>
+          <div><span class="field-label">Тепло</span><div class="range-row"><input type="range" data-key="colWarm" min="-50" max="50" step="1" aria-label="Тепло цвета"><output data-out="colWarm"></output></div></div>
+          <div class="row" style="margin:0"><button type="button" class="btn btn-outlined btn-sm" id="colReset">Сбросить цвет</button></div>
+        </div>
+      </section>
+
+      <section class="card" data-tab="video" id="revCard">
+        <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg> Реверс</div>
+        <p class="note" style="margin-top:0">Видео и звук идут задом наперёд. Работает для фрагмента до 60 секунд. В превью играет как обычно, задом наперёд будет в готовом файле.</p>
+        <div class="row" style="margin:0"><button type="button" class="btn btn-tonal btn-sm" id="revBtn">Включить реверс</button></div>
+        <p class="note" id="revStatus" aria-live="polite">Реверс выключен.</p>
+      </section>
+
+      <section class="card" data-tab="video" id="transCard">
+        <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg> Переходы при склейке</div>
+        <p class="note" style="margin-top:0">Работает, когда включена «Склеить очередь в одно видео». Конец каждого ролика уходит в переход, начало следующего выходит из него, звук затихает так же. Длина результата не меняется.</p>
+        <div class="stack">
+          <div class="seg" data-group="transition" role="group" aria-label="Вид перехода">
+            <button type="button" data-val="none">Без перехода</button>
+            <button type="button" data-val="dip">Через чёрный</button>
+            <button type="button" data-val="flash">Вспышка</button>
+            <button type="button" data-val="wipe">Шторка</button>
+            <button type="button" data-val="slide">Сдвиг</button>
+          </div>
+          <div><span class="field-label">Длина перехода</span><div class="range-row"><input type="range" data-key="transDur" min="0.2" max="2" step="0.1" aria-label="Длина перехода"><output data-out="transDur" data-unit=" с"></output></div></div>
+        </div>
+      </section>
+
       <section class="card" data-tab="video" id="musicCard">
         <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg> Музыка</div>
         <p class="note" style="margin-top:0">Свой звуковой файл поверх видео. Музыка пойдёт с начала результата. Берутся первые 5 минут файла.</p>
