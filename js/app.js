@@ -1169,8 +1169,41 @@
     var on = fsActive();
     fsBtn.querySelector('use').setAttribute('href', on ? '#i-fs-exit' : '#i-fs'); fsBtn.setAttribute('aria-label', on ? 'Выйти из полного экрана' : 'На весь экран');
     document.body.classList.toggle('pfs-lock', player.classList.contains('pfs'));
+    $('#fsRot').hidden = !on;
+    if (on) idleKick(); else { fsOrient = 'auto'; applyOrient(); player.classList.remove('fs-idle'); }
     setTimeout(draw, 60);
   }
+  /* Ориентация в полном экране: авто → вертикально → горизонтально. Сначала просим систему (работает на Android),
+     если не дала, кладём блок на бок сами. */
+  var fsOrient = 'auto', ORI_NAMES = { auto: 'Авто', portrait: 'Вертикально', landscape: 'Горизонтально' }, ORI_SHORT = { auto: 'Авто', portrait: 'Верт.', landscape: 'Гориз.' };
+  function applyOrient() {
+    var so = screen.orientation, want = fsOrient, locked = false;
+    function turnIfNeeded() {
+      var land = window.innerWidth > window.innerHeight, need = (want === 'portrait' && land) || (want === 'landscape' && !land);
+      player.classList.toggle('fs-turn', need && fsActive());
+      setTimeout(draw, 80);
+    }
+    player.classList.remove('fs-turn');
+    if (want === 'auto') { try { if (so && so.unlock) so.unlock(); } catch (e) { /* ничего */ } setTimeout(draw, 80); return; }
+    if (so && so.lock && document.fullscreenElement === player) {
+      so.lock(want).then(function () { locked = true; setTimeout(draw, 200); }, function () { turnIfNeeded(); });
+    } else turnIfNeeded();
+  }
+  function setOrient(m) {
+    fsOrient = m; $('#fsRotLbl').textContent = ORI_SHORT[m];
+    $('#fsRot').setAttribute('aria-label', 'Ориентация: ' + ORI_NAMES[m].toLowerCase() + '. Нажмите, чтобы сменить');
+    applyOrient(); idleKick();
+  }
+  $('#fsRot').addEventListener('click', function () { setOrient(fsOrient === 'auto' ? 'portrait' : fsOrient === 'portrait' ? 'landscape' : 'auto'); });
+  window.addEventListener('resize', function () { if (fsActive() && fsOrient !== 'auto' && !document.fullscreenElement) applyOrient(); });
+  /* Панель гаснет через 3 секунды, пока видео играет; касание экрана возвращает её. */
+  var idleT = 0;
+  function idleKick() {
+    player.classList.remove('fs-idle'); clearTimeout(idleT);
+    if (fsActive()) idleT = setTimeout(function () { if (fsActive() && !video.paused) player.classList.add('fs-idle'); }, 3000);
+  }
+  ['pointerdown', 'pointermove', 'keydown', 'touchstart'].forEach(function (ev) { player.addEventListener(ev, idleKick, { passive: true }); });
+  video.addEventListener('play', idleKick); video.addEventListener('pause', idleKick);
   function fsEnter() {
     var rq = player.requestFullscreen || player.webkitRequestFullscreen;
     if (rq) { try { var pr = rq.call(player); if (pr && pr.catch) pr.catch(function () { player.classList.add('pfs'); fsUI(); }); return; } catch (e) { /* ниже запасной вариант */ } }
