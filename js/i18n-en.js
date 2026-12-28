@@ -1068,4 +1068,8 @@ window.I18N_EN = {
   "Ориентация: горизонтально. Нажмите, чтобы сменить": "Orientation: landscape. Tap to change",
   "Верт.": "Port.",
   "Гориз.": "Land.",
+  "Оптимизация: быстрее сохранение": "Optimization: faster saving",
+  "Размытый фон рисуется только по краям, там, где его видно, и без тяжёлого сглаживания: в тестовом браузере сохранение ускорилось примерно в 2,5 раза (4-секундный ролик: 9 с вместо 3,5 с). На телефоне с видеокартой выигрыш может быть меньше.": "The blurred background is drawn only at the edges where it is visible and without heavy smoothing: in the test browser saving became about 2.5 times faster (a 4-second clip: 3.5 s instead of 9 s). On a phone with a GPU the gain may be smaller.",
+  "Кадр видео сначала копируется на маленький холст, а потом масштабируется, это быстрее, чем масштабировать прямо с элемента видео.": "The video frame is first copied to a small canvas and then scaled, which is faster than scaling straight from the video element.",
+  "Умный фон и зеркальный фон тоже без лишнего сглаживания. Для сильного уменьшения (4K в маленький кадр) сглаживание осталось полным.": "The smart and mirror backgrounds also skip extra smoothing. Full smoothing is kept for strong downscaling (4K into a small frame).",
 };

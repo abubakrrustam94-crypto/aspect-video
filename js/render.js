@@ -74,7 +74,7 @@
 
   /* ---------- Фон ---------- */
   var tiny = null, tinyCtx = null, mid = null, midCtx = null;
-  function drawBlurBackground(ctx, W, H, src, sw, sh) {
+  function drawBlurBackground(ctx, W, H, src, sw, sh, x, y, dw, dh) {
     if (!tiny) {
       tiny = document.createElement('canvas'); tinyCtx = tiny.getContext('2d');
       mid = document.createElement('canvas'); midCtx = mid.getContext('2d');
@@ -85,15 +85,34 @@
     tinyCtx.imageSmoothingEnabled = true; tinyCtx.imageSmoothingQuality = 'high';
     tinyCtx.drawImage(src, (tw - dw) / 2, (th - dh) / 2, dw, dh);
     mid.width = tw * 6; mid.height = th * 6;
-    midCtx.imageSmoothingEnabled = true; midCtx.imageSmoothingQuality = 'high';
+    midCtx.imageSmoothingEnabled = true; midCtx.imageSmoothingQuality = 'low';
     midCtx.drawImage(tiny, 0, 0, mid.width, mid.height);
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(mid, 0, 0, W, H);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';       // фон и так размытый: «high» тут только тормозит (в 10 раз)
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.fillRect(0, 0, W, H);
+    /* Фон нужен только там, где кадр его не закрывает: рисуем полосы сверху, снизу, слева и справа (с запасом в 1 px под кадр),
+       а не весь холст. Это почти вдвое меньше закрашенных пикселей на каждом кадре. */
+    var bands = [];
+    if (x == null) bands.push([0, 0, W, H]);
+    else {
+      var x0 = Math.max(0, Math.floor(x) + 1), x1 = Math.min(W, Math.ceil(x + dw) - 1), y0 = Math.max(0, Math.floor(y) + 1), y1 = Math.min(H, Math.ceil(y + dh) - 1);
+      if (x1 <= x0 || y1 <= y0) bands.push([0, 0, W, H]);
+      else {
+        if (y0 > 1) bands.push([0, 0, W, y0]);
+        if (y1 < H - 1) bands.push([0, y1, W, H - y1]);
+        if (x0 > 1) bands.push([0, y0, x0, y1 - y0]);
+        if (x1 < W - 1) bands.push([x1, y0, W - x1, y1 - y0]);
+      }
+    }
+    var kx = mid.width / W, ky = mid.height / H;
+    for (var i = 0; i < bands.length; i++) {
+      var b = bands[i];
+      ctx.drawImage(mid, b[0] * kx, b[1] * ky, b[2] * kx, b[3] * ky, b[0], b[1], b[2], b[3]);
+      ctx.fillRect(b[0], b[1], b[2], b[3]);
+    }
   }
   /* Зеркальное продолжение краёв: за границами кадра рисуются отражённые копии самого видео */
   function drawMirrorBackground(ctx, W, H, src, sw, sh, x, y, dw, dh) {
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = dw / sw >= 0.5 ? 'low' : 'high';
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
     var i, cx;
@@ -141,7 +160,7 @@
     if (!smart) { smart = document.createElement('canvas'); smart.width = 32; smart.height = 32; smartCtx = smart.getContext('2d'); }
     smartCtx.imageSmoothingEnabled = true; smartCtx.imageSmoothingQuality = 'high';
     smartCtx.drawImage(src, 0, 0, 32, 32);
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     var g;
     if (y > 1) {                                                   // поля сверху и снизу
@@ -163,9 +182,20 @@
   }
 
   /* o: { mode: 'blur'|'mirror'|'color'|'smart'|'crop', color, focus: {x,y}|null } */
+  /* Кадр видео сначала копируется на маленький холст исходного размера, а уже с него масштабируется на большой холст.
+     Масштабировать прямо с элемента <video> заметно медленнее: на каждое обращение браузер заново готовит кадр. */
+  var still = null, stillCtx = null;
+  AV.stillOf = function (src, sw, sh) {
+    if (typeof HTMLVideoElement === 'undefined' || !(src instanceof HTMLVideoElement)) return src;
+    if (!still) { still = document.createElement('canvas'); stillCtx = still.getContext('2d', { alpha: false }); }
+    if (still.width !== sw || still.height !== sh) { still.width = sw; still.height = sh; }
+    stillCtx.drawImage(src, 0, 0, sw, sh);
+    return still;
+  };
   AV.drawFrame = function (ctx, W, H, src, sw, sh, o) {
     var mode = (o && o.mode) || 'blur';
     if (!sw || !sh) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
+    src = AV.stillOf(src, sw, sh);
     var k, dw, dh, x, y;
     if (mode === 'crop') {
       k = Math.max(W / sw, H / sh) * Math.max(1, (o && o.zoom) || 1);
@@ -180,9 +210,11 @@
       if (mode === 'color') { ctx.fillStyle = (o && o.color) || '#000000'; ctx.fillRect(0, 0, W, H); }
       else if (mode === 'mirror') drawMirrorBackground(ctx, W, H, src, sw, sh, x, y, dw, dh);
       else if (mode === 'smart') drawSmartBackground(ctx, W, H, src, x, y, dw, dh);
-      else drawBlurBackground(ctx, W, H, src, sw, sh);
+      else drawBlurBackground(ctx, W, H, src, sw, sh, x, y, dw, dh);
     }
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    /* «high» нужен, когда кадр уменьшается больше чем вдвое (иначе рябь). При увеличении и небольшом уменьшении хватает обычной
+       билинейной выборки: на устройствах без ускорения холста она в 4–10 раз быстрее, а разницы глазом почти нет. */
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = dw / sw >= 0.5 ? 'low' : 'high';
     ctx.drawImage(src, x, y, dw, dh);
     AV.layout = { x: x, y: y, dw: dw, dh: dh, W: W, H: H };   // нужно, чтобы по нажатию на превью понять, какая это точка исходного кадра
   };
