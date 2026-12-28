@@ -51,6 +51,7 @@
       }).slice(0, 50).map(function (k) {
         return { type: k.type, x: Math.min(1, Math.max(0, k.x)), y: Math.min(1, Math.max(0, k.y)), s: Math.min(0.8, Math.max(0.03, k.s)), rot: typeof k.rot === 'number' && isFinite(k.rot) ? Math.max(-360, Math.min(360, k.rot)) : 0,
           color: typeof k.color === 'string' && /^#[0-9a-f]{6}$/i.test(k.color) ? k.color : '#ff3b30', emo: typeof k.emo === 'string' && (window.AV && AV.MARK_EMOJI ? AV.MARK_EMOJI.indexOf(k.emo) >= 0 : true) ? k.emo : '😀', start: k.start, end: k.end,
+          anim: ['none', 'pop', 'pulse', 'shake', 'move'].indexOf(k.anim) >= 0 ? k.anim : 'none', x2: typeof k.x2 === 'number' && isFinite(k.x2) ? Math.min(1, Math.max(0, k.x2)) : k.x, y2: typeof k.y2 === 'number' && isFinite(k.y2) ? Math.min(1, Math.max(0, k.y2)) : k.y,
           w: typeof k.w === 'number' && isFinite(k.w) ? Math.min(1, Math.max(0.03, k.w)) : 0.3, h: typeof k.h === 'number' && isFinite(k.h) ? Math.min(1, Math.max(0.03, k.h)) : 0.2, shape: k.shape === 'oval' ? 'oval' : 'rect' };
       }) : [];
       var tap = x.tap && num(x.tap.x) !== null && num(x.tap.y) !== null ? { x: Math.min(1, x.tap.x), y: Math.min(1, x.tap.y) } : null;

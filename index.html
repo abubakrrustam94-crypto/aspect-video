@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="av-version" content="2.16.1">
+<meta name="av-version" content="2.17.0">
 <meta name="theme-color" content="#0f0f14">
 <meta name="description" content="Меняет формат видео без обрезки: Reels, Shorts, пост 4:5, YouTube. Всё работает в браузере, видео никуда не загружается.">
 <title>Aspect Studio Video</title>
@@ -367,6 +367,57 @@
           <label class="switch"><input type="checkbox" data-key="musicLoop"><span class="track"></span><span>Повторять, если музыка короче</span></label>
         </div>
       </section>
+      <section class="card" data-tab="video" id="pipCard">
+        <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg> Картинка в картинке</div>
+        <p class="note" style="margin-top:0">Второе видео или фото в углу кадра, например реакция или логотип. Оно появляется в нужную секунду результата. Звук второго видео не берётся.</p>
+        <div class="row" style="margin:0">
+          <button type="button" class="btn btn-tonal btn-sm" id="pipPick">Выбрать видео или фото</button>
+          <button type="button" class="btn btn-outlined btn-sm" id="pipClear" hidden>Убрать</button>
+          <input type="file" id="pipFile" accept="video/*,image/*" hidden>
+        </div>
+        <p class="note" id="pipStatus" aria-live="polite">Ничего не выбрано.</p>
+        <div class="stack" id="pipOpts" hidden>
+          <div><span class="field-label">Угол</span>
+            <div class="seg" data-group="pipPos" role="group" aria-label="Угол картинки">
+              <button type="button" data-val="tl">Сверху слева</button>
+              <button type="button" data-val="tr">Сверху справа</button>
+              <button type="button" data-val="bl">Снизу слева</button>
+              <button type="button" data-val="br">Снизу справа</button>
+            </div>
+          </div>
+          <div><span class="field-label">Размер</span><div class="range-row"><input type="range" data-key="pipSize" min="10" max="60" step="1" aria-label="Размер второй картинки"><output data-out="pipSize" data-unit="%"></output></div></div>
+          <div><span class="field-label">Появится на секунде</span><div class="range-row"><input type="range" data-key="pipStart" min="0" max="120" step="0.5" aria-label="Когда появится вторая картинка"><output data-out="pipStart" data-unit=" с"></output></div></div>
+          <label class="switch"><input type="checkbox" data-key="pipRound"><span class="track"></span><span>Скруглённые углы</span></label>
+        </div>
+      </section>
+
+      <section class="card" data-tab="video" id="voiceCard">
+        <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg> Голос с микрофона</div>
+        <p class="note" style="margin-top:0">Запись начнётся с того места, где стоит бегунок, а видео будет играть, чтобы вы могли комментировать. Лучше в наушниках, иначе микрофон запишет и звук видео. Запись привязана к этому видео.</p>
+        <div class="row" style="margin:0">
+          <button type="button" class="btn btn-tonal btn-sm" id="voiceRec">Записать голос</button>
+          <button type="button" class="btn btn-outlined btn-sm" id="voicePlay" hidden>Прослушать</button>
+          <button type="button" class="btn btn-outlined btn-sm" id="voiceClear" hidden>Удалить запись</button>
+        </div>
+        <p class="note" id="voiceStatus" aria-live="polite">Записи нет.</p>
+        <div class="stack" id="voiceOpts" hidden>
+          <div><span class="field-label">Громкость голоса</span><div class="range-row"><input type="range" data-key="voiceVol" min="0" max="200" step="5" aria-label="Громкость голоса"><output data-out="voiceVol" data-unit="%"></output></div></div>
+          <label class="switch"><input type="checkbox" data-key="voiceDuck"><span class="track"></span><span>Приглушать звук видео, пока говорю</span></label>
+        </div>
+      </section>
+
+      <section class="card" data-tab="video" id="coverCard">
+        <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> Обложка видео</div>
+        <p class="note" style="margin-top:0">Выберите кадр: он запишется в MP4 как обложка, её показывают некоторые проигрыватели и проводники. Галерея телефона чаще берёт первый кадр, для неё включите переключатель ниже.</p>
+        <div class="row" style="margin:0">
+          <button type="button" class="btn btn-tonal btn-sm" id="coverTake">Взять кадр под бегунком</button>
+          <button type="button" class="btn btn-outlined btn-sm" id="coverClear" hidden>Убрать обложку</button>
+        </div>
+        <img id="coverImg" alt="Обложка" hidden style="max-width:140px;max-height:140px;border-radius:12px;margin-top:10px">
+        <p class="note" id="coverStatus" aria-live="polite">Обложка не выбрана.</p>
+        <label class="switch" id="coverFirstRow" hidden><input type="checkbox" data-key="coverFirst"><span class="track"></span><span>Показать обложку первыми кадрами (0,2 с)</span></label>
+      </section>
+
       <section class="card" data-tab="video">
         <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> Кадр как картинка</div>
         <div class="row">

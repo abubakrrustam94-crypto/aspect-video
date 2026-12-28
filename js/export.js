@@ -192,7 +192,7 @@
     var canvas = document.createElement('canvas');
     canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: fmt === 'gif' });
-    function rOf(g) { return Object.assign({}, g.r, { outDur: outDur, fadeIn: o.fadeIn, fadeOut: o.fadeOut }); }
+    function rOf(g) { return Object.assign({}, g.r, { outDur: outDur, fadeIn: o.fadeIn, fadeOut: o.fadeOut, pip: o.pip || null }); }
     var t0 = performance.now();
     function prog(i, text, scale) {
       var frac = i / total, el = (performance.now() - t0) / 1000, eta = frac > 0.02 ? Math.round((el / frac) * (1 - frac)) : null;
@@ -263,10 +263,10 @@
         if (!audioOn) warnings.push((reasons[0] || 'Звук не удалось прочитать.') + ' Видео сохранено без звука.');
       }
     }
-    if (!audioOn && o.music && fmt !== 'gif' && await AV.audioSupport(fmt)) {          // только музыка: у ролика нет звука или он выключен
+    if (!audioOn && (o.music || o.voice) && fmt !== 'gif' && await AV.audioSupport(fmt)) {          // только музыка: у ролика нет звука или он выключен
       audioOn = true; engines['audio-music'] = 1;
       warnings = warnings.filter(function (w) { return w.indexOf('Видео сохранено без звука') < 0; });
-      if (!o.mute) warnings.push('Звук ролика не прочитался, осталась только музыка.');
+      if (!o.mute) warnings.push('Звук ролика не прочитался, остались только музыка и голос.');
     }
     var acfg = ACFG[fmt];
     if (audioOn && o.denoise) {
@@ -327,7 +327,9 @@
           if (encErr) throw encErr;
           var ts = g.rev ? Math.max(g.start, g.end - 0.001 - (i / fps) * spd[s2]) : Math.min(g.start + (i / fps) * spd[s2], Math.max(g.start, g.end - 0.001));
           var img = ip && spd[s2] < 1 && fsv.fps >= 5 ? await smoothFrame(fsv, ip, ts) : await fsv.at(ts);
+          if (o.pip) await AV.pipSeek(o.pip, fi / fps + (o.tOff || 0));
           AV.renderAt(ctx, W, H, img, rr, ts, fi / fps + (o.tOff || 0));
+          if (o.coverFirst && fi < Math.max(2, Math.round(fps * 0.2))) ctx.drawImage(o.coverFirst, 0, 0, W, H);     // обложка первыми кадрами
           if (nIn && i < nIn) AV.applyTransition(ctx, W, H, o.trans.type, 1 - (i + 0.5) / nIn, false);
           if (nOut && i >= ns[s2] - nOut) AV.applyTransition(ctx, W, H, o.trans.type, (i - (ns[s2] - nOut) + 0.5) / nOut, true);
           var init = { timestamp: Math.round((fi * 1e6) / fps), duration: Math.round(1e6 / fps) }, frame;
@@ -348,7 +350,7 @@
       o.onProgress(0.99, out.stream ? 'Дописываю файл на диск…' : 'Собираю файл…');
       muxer.finalize();
       var stampSecs = o.dateMode === 'none' ? 0 : (o.dateMode !== 'now' && o.srcDate ? Math.floor(o.srcDate / 1000) : undefined);
-      var udta = fmt === 'mp4' ? AV.metaUdta(o.metaTitle, o.metaGps) : null;
+      var udta = fmt === 'mp4' ? AV.metaUdta(o.metaTitle, o.metaGps, o.cover) : null;
       var blob = await out.finish(stampSecs, udta);
       ok = true;
       closeSrcs();
@@ -405,6 +407,23 @@
     };
   };
   AV.LUFS_TARGET = -14;                                // как у YouTube и большинства соцсетей
+
+  /* Голос с микрофона: накладывается с секунды vo.start результата; звук ролика на это время можно приглушить. */
+  function mixVoice(o, data, n, pos) {
+    var vo = o.voice, L = vo.l.length, st = Math.round(vo.start * 48000), duck = o.vDuckG == null ? 1 : o.vDuckG, target = 1;
+    if (vo.duck) {
+      var sum = 0, cnt = 0;
+      for (var q = 0; q < n; q += 4) { var ix = pos + q - st; if (ix >= 0 && ix < L) { sum += vo.l[ix] * vo.l[ix]; cnt++; } }
+      target = cnt && Math.sqrt(sum / cnt) * vo.vol > 0.01 ? 0.25 : 1;
+    }
+    for (var k = 0; k < n; k++) {
+      if (vo.duck) duck += (target - duck) * (target < duck ? 0.002 : 0.00008);
+      var i = pos + k - st, a = data[k] * (vo.duck ? duck : 1), b = data[n + k] * (vo.duck ? duck : 1);
+      if (i >= 0 && i < L) { a += vo.l[i] * vo.vol; b += vo.r[i] * vo.vol; }
+      data[k] = a > 1 ? 1 : a < -1 ? -1 : a; data[n + k] = b > 1 ? 1 : b < -1 ? -1 : b;
+    }
+    o.vDuckG = duck;
+  }
 
   /* Музыка поверх голоса. Если включено приглушение, музыка тише там, где слышен голос ролика:
      уровень голоса считаем по блоку, плавно (быстро вниз, медленно вверх) меняем усиление музыки. */
@@ -524,6 +543,7 @@
             }
           }
           if (o.dn) for (var dc = 0; dc < 2; dc++) o.dn[dc].process(data.subarray(dc * n, (dc + 1) * n));
+          if (o.voice) mixVoice(o, data, n, off + j0);
           if (o.music) mixMusic(o, data, n, off + j0, outDur);
           var ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(((off + j0) / SR) * 1e6), data: data });
           aenc.encode(ad);
@@ -549,6 +569,7 @@
       var stream = canvas.captureStream(o.fps);
       var warnings = ['Записано в реальном времени: громкость и затухание звука не применяются.'];
       if (o.music) warnings.push('Музыка в этом режиме не добавлена.');
+      if (o.voice || o.pip) warnings.push('Голос и картинка в картинке в этом режиме не добавлены.');
       var prevRate = video.playbackRate;
 
       if (!o.mute) {

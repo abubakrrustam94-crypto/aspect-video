@@ -216,8 +216,24 @@
     return (la >= 0 ? '+' : '-') + Math.abs(la).toFixed(4).padStart(7, '0') + (lo >= 0 ? '+' : '-') + Math.abs(lo).toFixed(4).padStart(8, '0') + '/';
   }
   /* title — строка, gps — {lat, lon} или null. Возвращает готовый блок udta или null, если писать нечего */
-  AV.metaUdta = function (title, gps) {
+  /* Обложка MP4: udta > meta > ilst > covr > data (JPEG). Её читают проигрыватели и ffmpeg. */
+  function atom(type, payload) {
+    var n = 8 + payload.length, o = new Uint8Array(n); o.set(u32(n), 0);
+    for (var i = 0; i < 4; i++) o[4 + i] = type.charCodeAt(i);
+    o.set(payload, 8); return o;
+  }
+  function coverAtom(jpeg) {
+    var head = new Uint8Array(8); head.set([0, 0, 0, 13], 0);                       // версия 0, тип 13 = JPEG; следом 4 байта «язык» = 0
+    var d = new Uint8Array(8 + jpeg.length); d.set(head, 0); d.set(jpeg, 8);
+    var ilst = atom('ilst', atom('covr', atom('data', d)));
+    var hdlrBody = new Uint8Array(25); hdlrBody.set([0x6d, 0x64, 0x69, 0x72], 8);   // версия/флаги, pre_defined, 'mdir', 12 байт резерва, имя
+    var hdlr = atom('hdlr', hdlrBody);
+    var inner = new Uint8Array(4 + hdlr.length + ilst.length); inner.set(hdlr, 4); inner.set(ilst, 4 + hdlr.length);
+    return atom('meta', inner);
+  }
+  AV.metaUdta = function (title, gps, cover) {
     var parts = [];
+    if (cover && cover.length) parts.push(coverAtom(cover));
     title = String(title || '').trim();
     if (title) parts.push(qtText('nam', title));
     if (gps && isFinite(gps.lat) && isFinite(gps.lon)) parts.push(qtText('xyz', iso6709(gps)));

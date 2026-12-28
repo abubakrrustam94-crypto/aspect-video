@@ -371,9 +371,15 @@
       var m = marks[i], hide = m.type === 'blur' || m.type === 'mosaic';
       if (t < m.start || t > m.end) continue;
       if ((pass === 'under' && !hide) || (pass === 'over' && hide)) continue;
-      if (hide) { hideArea(ctx, W, H, m); continue; }
+      /* анимация: появление с пружиной, пульс, качание, движение от точки к точке */
+      var kk = Math.min(1, Math.max(0, (t - m.start) / Math.max(0.01, m.end - m.start))), px = m.x, py = m.y, sc = 1, al = 1, wob = 0, an = m.anim || 'none';
+      if (m.type === 'blur' || m.type === 'mosaic') { if (an === 'move' && typeof m.x2 === 'number') { var e0 = kk * kk * (3 - 2 * kk); px = m.x + (m.x2 - m.x) * e0; py = m.y + (m.y2 - m.y) * e0; } hideArea(ctx, W, H, Object.assign({}, m, { x: px, y: py })); continue; }
+      if (an === 'pop') { var u = Math.min(1, (t - m.start) / 0.35) - 1; sc = Math.max(0, 1 + 2.70158 * u * u * u + 1.70158 * u * u); if (m.end - t < 0.25) al = Math.max(0, (m.end - t) / 0.25); }
+      else if (an === 'pulse') sc = 1 + 0.08 * Math.sin(6.2832 * 2 * (t - m.start));
+      else if (an === 'shake') wob = 10 * Math.sin(6.2832 * 3 * (t - m.start));
+      else if (an === 'move' && typeof m.x2 === 'number') { var e1 = kk * kk * (3 - 2 * kk); px = m.x + (m.x2 - m.x) * e1; py = m.y + (m.y2 - m.y) * e1; }
       ctx.save();
-      ctx.translate(m.x * W, m.y * H); ctx.rotate((m.rot || 0) * Math.PI / 180);
+      ctx.globalAlpha = al; ctx.translate(px * W, py * H); ctx.rotate(((m.rot || 0) + wob) * Math.PI / 180); ctx.scale(sc, sc);
       var sz = m.s * mn, lw = Math.max(3, mn * 0.009);
       if (m.type === 'emoji') {
         ctx.font = Math.round(sz) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
@@ -446,6 +452,30 @@
     return f;
   };
 
+  /* Картинка в картинке: pip = { el (видео или картинка), kind, w, h, pos, size, round, show } */
+  AV.drawPip = function (ctx, W, H, p) {
+    if (!p || !p.show || !p.el || !(p.w > 0)) return;
+    var ar = p.w / p.h, w = p.size / 100 * W, h = w / ar;
+    if (h > H * 0.5) { h = H * 0.5; w = h * ar; }
+    var mg = 0.03 * Math.min(W, H), x = p.pos.charAt(1) === 'l' ? mg : W - w - mg, y = p.pos.charAt(0) === 't' ? mg : H - h - mg, rd = p.round ? Math.min(w, h) * 0.1 : 0;
+    ctx.save(); ctx.beginPath();
+    if (rd) { ctx.moveTo(x + rd, y); ctx.arcTo(x + w, y, x + w, y + h, rd); ctx.arcTo(x + w, y + h, x, y + h, rd); ctx.arcTo(x, y + h, x, y, rd); ctx.arcTo(x, y, x + w, y, rd); ctx.closePath(); } else ctx.rect(x, y, w, h);
+    ctx.clip();
+    try { ctx.drawImage(p.el, x, y, w, h); } catch (e) { /* кадр ещё не готов */ }
+    ctx.restore();
+    ctx.save(); ctx.lineWidth = Math.max(2, W * 0.004); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.beginPath();
+    if (rd) { ctx.moveTo(x + rd, y); ctx.arcTo(x + w, y, x + w, y + h, rd); ctx.arcTo(x + w, y + h, x, y + h, rd); ctx.arcTo(x, y + h, x, y, rd); ctx.arcTo(x, y, x + w, y, rd); ctx.closePath(); } else ctx.rect(x, y, w, h);
+    ctx.stroke(); ctx.restore();
+  };
+  /* Перед кадром результата: показывать ли картинку в картинке в этот момент и (для видео) поставить её на нужный кадр. */
+  AV.pipSeek = async function (p, tOut) {
+    var t = tOut - p.start;
+    if (p.kind === 'image') { p.show = t >= 0; return; }
+    if (t < 0 || t > p.dur - 0.05) { p.show = false; return; }
+    p.show = true;
+    if (Math.abs(p.el.currentTime - t) > 0.005) await AV.seekTo(p.el, t);
+  };
+
   AV.renderAt = function (ctx, W, H, video, r, tSrc, tOut) {
     var o = AV.getOriented(video, r.rot, r.fh, r.fv);
     if (r.stab && r.stab.track && r.stab.track.length) o = applyStab(o, AV.stabAt(r.stab, tSrc), r.stab.zoom);
@@ -456,6 +486,7 @@
     if (r.marks && r.marks.length) AV.drawMarks(ctx, W, H, r.marks, tSrc, 'under');
     if (r.caps && r.caps.length) AV.drawCaptions(ctx, W, H, r.caps, r.capStyle, tSrc);
     if (r.marks && r.marks.length) AV.drawMarks(ctx, W, H, r.marks, tSrc, 'over');
+    if (r.pip) AV.drawPip(ctx, W, H, r.pip);
     AV.drawWatermark(ctx, W, H, r.wm, r.wmImg, tOut);
     var a = 0;
     if (r.fadeIn > 0 && tOut < r.fadeIn) a = Math.max(a, 1 - tOut / r.fadeIn);

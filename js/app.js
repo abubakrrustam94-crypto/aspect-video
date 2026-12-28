@@ -99,6 +99,7 @@
       capStyle: { pos: S.capPos, size: S.capSize, color: S.capColor, box: S.capBox, look: S.capLook, font: S.capFont, hi: S.capHi },
       zoom: S.mode === 'crop' ? S.cropZoom : 1,
       grade: gradeObj(),
+      pip: pipLive(),
       wm: wmObj(), wmImg: wmImg
     };
   }
@@ -421,6 +422,7 @@
     var o = outSize(it), p = AV.previewSize(o.w, o.h, 720);
     if (pv.width !== p.w || pv.height !== p.h) { pv.width = p.w; pv.height = p.h; }
     var t = video.currentTime;
+    syncPip(t, it);
     AV.renderAt(pctx, p.w, p.h, video, Object.assign(rparams(it), {
       outDur: durOf(it), fadeIn: S.fadeIn, fadeOut: S.fadeOut
     }), t, outAt(it, t));
@@ -834,6 +836,122 @@
     b.disabled = false;
   });
 
+  /* ---------- картинка в картинке ---------- */
+  var pip = null;
+  function pipLive() { if (!pip) return null; pip.pos = S.pipPos; pip.size = S.pipSize; pip.round = S.pipRound; pip.start = S.pipStart; return pip; }
+  function syncPip(t, it) {                       // в превью второе видео идёт вместе с основным
+    if (busy) return;                              // при экспорте второе видео ведёт сам экспорт
+    if (!pip) return;
+    var tt = outAt(it, t) - S.pipStart;
+    if (pip.kind === 'image') { pip.show = tt >= 0; return; }
+    if (tt < 0 || tt > pip.dur - 0.05) { pip.show = false; if (!pip.el.paused) pip.el.pause(); return; }
+    pip.show = true;
+    if (!video.paused) {
+      if (pip.el.paused) { pip.el.currentTime = tt; var pr = pip.el.play(); if (pr && pr.catch) pr.catch(function () { /* браузер не дал играть */ }); }
+      else if (Math.abs(pip.el.currentTime - tt) > 0.35) pip.el.currentTime = tt;
+    } else {
+      if (!pip.el.paused) pip.el.pause();
+      if (Math.abs(pip.el.currentTime - tt) > 0.03) pip.el.currentTime = tt;
+    }
+  }
+  function pipUI() {
+    $('#pipClear').hidden = !pip; $('#pipOpts').hidden = !pip;
+    $('#pipStatus').textContent = pip ? (pip.kind === 'image' ? 'Фото: ' : 'Видео: ') + pip.name + (pip.kind === 'video' ? ' (' + fmtTime(pip.dur) + ')' : '') + '.' : 'Ничего не выбрано.';
+  }
+  function pipDrop() { if (pip) { try { if (pip.kind === 'video') { pip.el.pause(); pip.el.removeAttribute('src'); pip.el.load(); } URL.revokeObjectURL(pip.url); } catch (e) { /* ничего */ } } pip = null; }
+  $('#pipPick').addEventListener('click', function () { $('#pipFile').value = ''; $('#pipFile').click(); });
+  $('#pipClear').addEventListener('click', function () { pipDrop(); pipUI(); draw(); updateEstimate(); });
+  $('#pipFile').addEventListener('change', async function () {
+    var f = this.files && this.files[0]; if (!f || busy) return;
+    if (f.size > 300 * 1048576) { toast('Файл больше 300 МБ.', true); return; }
+    var url = URL.createObjectURL(f), isV = /^video\//.test(f.type) || (!f.type && /\.(mp4|mov|webm|m4v)$/i.test(f.name));
+    try {
+      var el = isV ? document.createElement('video') : new Image(), np;
+      if (isV) { el.muted = true; el.playsInline = true; el.preload = 'auto'; }
+      await new Promise(function (res, rej) { el[isV ? 'onloadeddata' : 'onload'] = res; el.onerror = function () { rej(new Error('не читается')); }; setTimeout(function () { rej(new Error('долго')); }, 15000); el.src = url; });
+      np = { el: el, kind: isV ? 'video' : 'image', w: isV ? el.videoWidth : el.naturalWidth, h: isV ? el.videoHeight : el.naturalHeight, dur: isV ? el.duration : 0, name: f.name, url: url, show: false };
+      if (!(np.w > 0 && np.h > 0) || (isV && !(np.dur > 0.2))) throw new Error('пустой файл');
+      if (isV && np.dur > 900) throw new Error('длиннее 15 минут');
+    } catch (e) { URL.revokeObjectURL(url); toast('Не удалось открыть этот файл как видео или фото.', true); return; }
+    pipDrop(); pip = np;
+    if (pip.kind === 'video') pip.el.addEventListener('seeked', function () { if (pip && pip.el === this) draw(); });
+    pipUI(); draw(); toast('Добавлено. Угол, размер и время появления меняются ниже.');
+  });
+
+  /* ---------- голос с микрофона ---------- */
+  var voice = null, rec = null, voiceAudio = null;
+  function voiceUI() {
+    $('#voiceClear').hidden = !voice; $('#voicePlay').hidden = !voice; $('#voiceOpts').hidden = !voice;
+    $('#voiceRec').textContent = rec ? 'Остановить запись' : (voice ? 'Записать заново' : 'Записать голос');
+    if (!rec) $('#voiceStatus').textContent = voice ? 'Записано ' + fmtTime(voice.dur) + ', с секунды ' + fmtTime(voice.start) + ' результата.' : 'Записи нет.';
+  }
+  async function voiceStop() {
+    if (!rec) return; var r = rec; clearInterval(r.timer);
+    try { r.mr.stop(); } catch (e) { /* уже остановлена */ }
+    r.stream.getTracks().forEach(function (t) { t.stop(); });
+    if (!video.paused) $('#play').click();
+  }
+  $('#voiceRec').addEventListener('click', async function () {
+    if (rec) { voiceStop(); return; }
+    var it = item(); if (!it || busy) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { toast('Этот браузер не умеет записывать голос.', true); return; }
+    var stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { toast('Нет доступа к микрофону. Разрешите его для этого сайта в настройках браузера.', true); return; }
+    var mr = new MediaRecorder(stream), chunks = [], r = { mr: mr, stream: stream, t0: performance.now(), start: outAt(it, Math.max(it.start, Math.min(video.currentTime, it.end))), itemId: it.id };
+    rec = r; mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = async function () {
+      rec = null;
+      var blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' }), ac = null;
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext; ac = new AC({ sampleRate: 48000 });
+        var buf = await ac.decodeAudioData(await blob.arrayBuffer());
+        if (!(buf.length > 4800)) throw new Error('пустая запись');
+        if (voice) URL.revokeObjectURL(voice.url);
+        voice = { itemId: r.itemId, start: r.start, l: buf.getChannelData(0).slice(), r: (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice(), dur: buf.length / buf.sampleRate, url: URL.createObjectURL(blob) };
+        toast('Голос записан.'); updateEstimate();
+      } catch (e2) { toast('Запись не получилась или слишком короткая.', true); logError(e2, 'голос'); }
+      finally { if (ac) { try { ac.close(); } catch (e3) { /* ничего */ } } }
+      voiceUI();
+    };
+    if (video.currentTime >= it.end - 0.1) video.currentTime = it.start;
+    mr.start(); if (video.paused) $('#play').click();
+    r.timer = setInterval(function () {
+      var s = (performance.now() - r.t0) / 1000; $('#voiceStatus').textContent = 'Идёт запись… ' + fmtTime(s);
+      if (s > 300) voiceStop();
+    }, 250);
+    voiceUI(); $('#voiceStatus').textContent = 'Идёт запись… 0:00.0';
+  });
+  $('#voicePlay').addEventListener('click', function () {
+    if (!voice) return;
+    if (voiceAudio && !voiceAudio.paused) { voiceAudio.pause(); return; }
+    voiceAudio = new Audio(voice.url); var pr = voiceAudio.play(); if (pr && pr.catch) pr.catch(function () { /* не дали играть */ });
+  });
+  $('#voiceClear').addEventListener('click', function () { if (voiceAudio) voiceAudio.pause(); if (voice) URL.revokeObjectURL(voice.url); voice = null; voiceUI(); updateEstimate(); });
+
+  /* ---------- обложка ---------- */
+  var cover = null;
+  function coverUI() {
+    $('#coverClear').hidden = !cover; $('#coverImg').hidden = !cover; $('#coverFirstRow').hidden = !cover;
+    if (cover) $('#coverImg').src = cover.url;
+    $('#coverStatus').textContent = cover ? 'Обложка: кадр на ' + fmtTime(cover.t) + '. В MP4 она запишется, в WebM и GIF обложек нет.' : 'Обложка не выбрана.';
+  }
+  $('#coverTake').addEventListener('click', async function () {
+    var it = item(); if (!it || busy) return;
+    var o = outSize(it, null, 'mp4'), k = Math.min(1, 1280 / Math.max(o.w, o.h)), W = Math.max(2, Math.round(o.w * k)), H = Math.max(2, Math.round(o.h * k)), t = video.currentTime;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    try {
+      AV.renderAt(cv.getContext('2d', { alpha: false }), W, H, video, Object.assign(rparams(it), { outDur: durOf(it), fadeIn: 0, fadeOut: 0 }), t, outAt(it, t));
+      var blob = await new Promise(function (res) { cv.toBlob(res, 'image/jpeg', 0.9); });
+      if (!blob) throw new Error('не вышло сжать кадр');
+      var u8 = new Uint8Array(await blob.arrayBuffer()), img = await createImageBitmap(blob);
+      if (cover) { URL.revokeObjectURL(cover.url); try { cover.img.close(); } catch (e) { /* ничего */ } }
+      cover = { itemId: it.id, t: t, u8: u8, img: img, url: URL.createObjectURL(blob) };
+      coverUI(); toast('Обложка выбрана.');
+    } catch (e) { toast('Не удалось взять кадр.', true); logError(e, 'обложка'); }
+  });
+  $('#coverClear').addEventListener('click', function () { if (cover) { URL.revokeObjectURL(cover.url); try { cover.img.close(); } catch (e) { /* ничего */ } } cover = null; coverUI(); });
+
   /* ---------- музыка ---------- */
   var music = null, MUSIC_MAX_SEC = 300, MUSIC_MAX_MB = 40;
   function musicUI() {
@@ -880,6 +998,14 @@
       if (hide) row.append(slider('Ширина', 0.03, 1, 0.01, m.w, function (v) { m.w = v; }), slider('Высота', 0.03, 1, 0.01, m.h, function (v) { m.h = v; }), slider('Сила', 0.03, 0.5, 0.01, m.s, function (v) { m.s = v; }));
       else row.append(slider('Размер', 0.03, 0.8, 0.01, m.s, function (v) { m.s = v; }), slider('Поворот', -180, 180, 5, m.rot, function (v) { m.rot = v; }));
       var tools = el('div', 'row'); tools.style.margin = '0';
+      var anSel = el('select', 'select'); anSel.setAttribute('aria-label', 'Анимация');
+      (hide ? [['none', 'Без анимации'], ['move', 'Движение']] : [['none', 'Без анимации'], ['pop', 'Появление'], ['pulse', 'Пульс'], ['shake', 'Качание'], ['move', 'Движение']]).forEach(function (p) { var o = el('option', '', p[1]); o.value = p[0]; if (p[0] === (m.anim || 'none')) o.selected = true; anSel.appendChild(o); });
+      anSel.addEventListener('change', function () {
+        m.anim = anSel.value; if (m.anim === 'move' && typeof m.x2 !== 'number') { m.x2 = Math.min(1, m.x + 0.25); m.y2 = m.y; }
+        renderMarks(); marksChanged();
+      });
+      if (m.anim === 'move') row.append(slider('Конец: слева направо', 0, 1, 0.01, m.x2 == null ? m.x : m.x2, function (v) { m.x2 = v; }), slider('Конец: сверху вниз', 0, 1, 0.01, m.y2 == null ? m.y : m.y2, function (v) { m.y2 = v; }));
+      tools.appendChild(anSel);
       if (hide) {
         var shp = el('select', 'select'); shp.setAttribute('aria-label', 'Форма области');
         [['rect', 'Прямоугольник'], ['oval', 'Овал']].forEach(function (p) { var o = el('option', '', p[1]); o.value = p[0]; if (p[0] === (m.shape || 'rect')) o.selected = true; shp.appendChild(o); });
@@ -1293,6 +1419,10 @@
       /* для записи в реальном времени (только один цельный отрезок) */
       video: video, file: group[0].file, start: segs[0].start, end: segs[0].end, r: segs[0].r,
       trans: !clip && group.length > 1 && S.transition !== 'none' && S.format !== 'gif' ? { type: S.transition, dur: S.transDur } : null,
+      pip: pip && fmt !== 'gif' ? pipLive() : null,
+      voice: !clip && voice && voice.itemId === group[0].id && fmt !== 'gif' ? { l: voice.l, r: voice.r, start: voice.start, vol: S.voiceVol / 100, duck: S.voiceDuck } : null,
+      cover: !clip && fmt === 'mp4' && cover && cover.itemId === group[0].id ? cover.u8 : null,
+      coverFirst: !clip && cover && cover.itemId === group[0].id && S.coverFirst && cover.img ? cover.img : null,
       music: !clip && music && S.format !== 'gif' ? { l: music.l, r: music.r, vol: S.musicVol / 100, duck: S.musicDuck, loop: S.musicLoop } : null,
       fast: window.AV_NOFAST ? false : undefined, audioStream: window.AV_NOSTREAM ? false : undefined,   // только для проверок
       onProgress: function (f, t) { setProgress(title, f, t); }, signal: abort.signal
@@ -1686,7 +1816,7 @@
   syncUI();
   initResume().then(function () { return AV.cleanOpfs(); }, function () { return AV.cleanOpfs(); }).then(initProject, initProject);
   window.AVApp = {
-    Q: function () { return Q; }, select: select, addFiles: addFiles, runQueue: runQueue, results: function () { return results; },
+    pip: function () { return pipLive(); }, Q: function () { return Q; }, select: select, addFiles: addFiles, runQueue: runQueue, results: function () { return results; },
     runFaces: function () { return runFaces(item()); }, runStab: function () { return runStab(item()); }, formatSupport: function () { return FS; }, outSize: function () { return outSize(item()); }, setTab: setTab, hasJournal: function () { return !!resumeRec; }
   };
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function () { /* офлайн не включится */ });
