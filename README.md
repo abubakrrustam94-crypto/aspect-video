@@ -27,3 +27,7 @@
 - `tools/ci.sh chrome` — то же, плюс `tests/chrome.js` в установленном Google Chrome (H.264, быстрое чтение H.264, AAC).
 - Браузер для отдельного теста: `AV_CHANNEL=chrome` или `AV_CHROME=/путь/к/chrome`. `AV_REQUIRE_AAC=1` считает отсутствие AAC ошибкой.
 - На GitHub те же проверки запускает `.github/workflows/test.yml` при каждом push.
+
+## TinyASR (распознавание речи)
+
+Модель и движок TinyASR (Telegram, https://github.com/dkaraush/tinyasr) распространяются по лицензии **GPL-3.0 или новее**, текст в `vendor/tinyasr/LICENSE`. Файлы моделей большие и в архив обновления не входят: после распаковки запустите `sh tools/get-tinyasr.sh` (скачает их из репозитория TinyASR и проверит SHA-256), затем закоммитьте `vendor/tinyasr`. Из сайта они ставятся на вкладке «Компоненты».

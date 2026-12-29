@@ -1,5 +1,5 @@
 'use strict';
-/* Aspect Studio Video — автосубтитры (Whisper tiny, на устройстве).
+/* Aspect Studio Video — автосубтитры (Whisper tiny или TinyASR, на устройстве).
    AV.transcribe(file, dur, start, end, opt) → [{ text, start, end }] во времени исходного ролика.
    Звук читается потоком, переводится в 16 кГц моно и режется на куски до 30 с по самым тихим местам (так слова не рвутся пополам). */
 (function () {
@@ -75,8 +75,78 @@
     return res;
   }
 
+
+  /* ---------- TinyASR (Telegram) ---------- */
+  var TINY_MODELS = { ru: 'en-ru-uk', en: 'en-ru-uk', uk: 'en-ru-uk', tg: 'tg' };
+  var tw = null, twKey = '', twSeq = 0, twWaits = new Map(), twProg = null;
+  AV.stopTiny = function () { if (tw) { tw.terminate(); tw = null; twKey = ''; twWaits.forEach(function (w) { w.rej(new Error('abort')); }); twWaits.clear(); } };
+  function tcall(msg, transfer) {
+    return new Promise(function (res, rej) {
+      var id = ++twSeq; twWaits.set(id, { res: res, rej: rej });
+      tw.postMessage(Object.assign({}, msg, { id: id }), transfer || []);
+    });
+  }
+  async function getBuf(path, what) {
+    var r;
+    try { r = await fetch(path, { cache: 'no-store' }); } catch (e) { throw new Error('Нет компонента TinyASR (' + what + '). Скачайте его на вкладке «Компоненты».'); }
+    if (!r.ok) throw new Error('Нет компонента TinyASR (' + what + '). Скачайте его на вкладке «Компоненты».');
+    return r.arrayBuffer();
+  }
+  async function startTiny(model) {
+    if (tw && twKey === model) return;
+    AV.stopTiny();
+    if (typeof Worker === 'undefined') throw new Error('В этом браузере нет фоновых потоков.');
+    var relaxed = null;
+    try { relaxed = await getBuf('vendor/tinyasr/tinyasr-relaxed.wasm', 'движок'); if (!WebAssembly.validate(relaxed)) relaxed = null; } catch (e) { relaxed = null; }
+    var wasm = relaxed || await getBuf('vendor/tinyasr/tinyasr.wasm', 'движок');
+    var vad = await getBuf('vendor/tinyasr/silero_vad.onnx.gz', 'детектор речи');
+    var buf = await getBuf('vendor/tinyasr/' + model + '.tzf.gz', 'модель ' + model);
+    var w = new Worker('js/tinyasr-worker.js'); tw = w; twKey = model;
+    w.onmessage = function (e) {
+      if (e.data.progress !== undefined) { if (twProg) twProg(e.data.progress); return; }
+      var k = twWaits.get(e.data.id); if (!k) return; twWaits.delete(e.data.id); e.data.ok ? k.res(e.data) : k.rej(new Error(e.data.error));
+    };
+    w.onerror = function (e) { e.preventDefault(); twWaits.forEach(function (k) { k.rej(new Error('Не запустилось распознавание TinyASR' + (e && e.message ? ' (' + e.message + ')' : '') + '.')); }); twWaits.clear(); };
+    try { await tcall({ type: 'init', wasm: wasm, vad: vad, model: buf }, [wasm, vad, buf]); } catch (err) { AV.stopTiny(); throw err; }
+  }
+  /* слова с временем → подписи: новая строка на паузе, конце предложения, длине больше 42 знаков или длительности больше 4,5 с */
+  function wordsToCaps(words, base) {
+    var out = [], cur = null;
+    function flush() { if (cur && cur.text.trim()) out.push({ text: cur.text.trim(), start: cur.start, end: Math.max(cur.end, cur.start + 0.5) }); cur = null; }
+    words.forEach(function (w) {
+      var t = String(w.text == null ? w.word : w.text || ''), s = base + (+w.start || 0), e = base + (+w.end || (+w.start || 0) + 0.3);
+      if (/^\s*$/.test(t) || /^\n+$/.test(t)) { flush(); return; }
+      if (cur && (s - cur.end > 0.8 || (cur.text + ' ' + t).length > 42 || e - cur.start > 4.5)) flush();
+      if (!cur) cur = { text: t, start: s, end: e }; else { cur.text += (/^[,.;:!?…»)]/.test(t) ? '' : ' ') + t; cur.end = e; }
+      if (/[.?!…]$/.test(t)) flush();
+    });
+    flush();
+    return out;
+  }
+  async function transcribeTiny(file, dur, start, end, opt) {
+    var signal = opt.signal, prog = opt.onProgress || function () {};
+    var lang = opt.lang || 'ru', model = TINY_MODELS[lang];
+    if (!model) throw new Error('TinyASR понимает русский, английский, украинский и таджикский. Для другого языка выберите Whisper.');
+    if (end - start > MAX_SEC) throw new Error('Распознаю не больше 20 минут за раз. Выбери фрагмент короче (начало и конец у видео).');
+    if (signal) signal.addEventListener('abort', AV.stopTiny);
+    prog(0, 'Читаю звук…');
+    var au = await AV.openAudio(file, dur, {});
+    if (!au || !au.open) throw new Error((au && au.reason) || 'В видео нет звука или его не удалось прочитать.');
+    var audio = await readMono(au, start, end, signal);
+    if (signal && signal.aborted) throw new Error('abort');
+    prog(0.03, 'Загружаю модель TinyASR…');
+    await startTiny(model);
+    if (signal && signal.aborted) throw new Error('abort');
+    twProg = function (f) { prog(0.08 + 0.9 * f, 'Распознаю: ' + Math.round(f * audio.length / TR) + ' с из ' + Math.round(audio.length / TR)); };
+    var r;
+    try { r = await tcall({ type: 'run', audio: audio, lang: lang }, [audio.buffer]); } finally { twProg = null; }
+    prog(1, 'Готово');
+    return wordsToCaps(r.words || [], start).filter(function (c) { return c.text && /[\p{L}\p{N}]/u.test(c.text); });
+  }
+
   AV.transcribe = async function (file, dur, start, end, opt) {
     opt = opt || {};
+    if (opt.engine === 'tiny') return transcribeTiny(file, dur, start, end, opt);
     var signal = opt.signal, prog = opt.onProgress || function () {};
     if (end - start > MAX_SEC) throw new Error('Распознаю не больше 20 минут за раз. Выбери фрагмент короче (начало и конец у видео).');
     if (signal) signal.addEventListener('abort', AV.stopWhisper);

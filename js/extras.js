@@ -232,6 +232,26 @@
       'vendor/whisper/ort-wasm-simd-threaded.wasm': '06ba057753da3847e4c24f02d91ab133455b0817c69a44993a9a53a2146df9e3',
       'vendor/whisper/transformers.min.js': '8b5a3171f8876bab2b1820a7d65eb87628e3d30bb5ea85b9dd398e76eb34decb'
     }
+  }, {
+    id: 'tinyasr-ru', icon: 'copy', bytes: 37104974, name: 'TinyASR: русский, английский, украинский', size: '~36 МБ',
+    desc: 'Для «Распознать речь» с моделью TinyASR (Telegram, лицензия GPL-3.0). Быстрая и компактная, работает на устройстве. Один компонент даёт три языка.',
+    files: ['vendor/tinyasr/tinyasr.wasm', 'vendor/tinyasr/tinyasr-relaxed.wasm', 'vendor/tinyasr/silero_vad.onnx.gz', 'vendor/tinyasr/en-ru-uk.tzf.gz'],
+    sha: {
+      'vendor/tinyasr/tinyasr.wasm': 'feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7',
+      'vendor/tinyasr/tinyasr-relaxed.wasm': '02f5b68c069a71596817992adfdfeb1657e979b39fdb9463c48ecbef7acf1e1d',
+      'vendor/tinyasr/silero_vad.onnx.gz': '4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13',
+      'vendor/tinyasr/en-ru-uk.tzf.gz': '5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53'
+    }
+  }, {
+    id: 'tinyasr-tg', icon: 'copy', bytes: 40446443, name: 'TinyASR: таджикский', size: '~39 МБ',
+    desc: 'Таджикская модель TinyASR (понимает и русские и английские вставки). Движок и детектор речи общие с компонентом выше.',
+    files: ['vendor/tinyasr/tinyasr.wasm', 'vendor/tinyasr/tinyasr-relaxed.wasm', 'vendor/tinyasr/silero_vad.onnx.gz', 'vendor/tinyasr/tg.tzf.gz'],
+    sha: {
+      'vendor/tinyasr/tinyasr.wasm': 'feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7',
+      'vendor/tinyasr/tinyasr-relaxed.wasm': '02f5b68c069a71596817992adfdfeb1657e979b39fdb9463c48ecbef7acf1e1d',
+      'vendor/tinyasr/silero_vad.onnx.gz': '4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13',
+      'vendor/tinyasr/tg.tzf.gz': '33eaf337b15c98673606e8865be06aa5847c329aed16fd623ac80cdf46592785'
+    }
   }];
   var abs = function (p) { return new URL(p, location.href).href; };
   /* Компоненты лежат в файловой системе сайта (OPFS, папка aspect-video-components), а не в кэше сайта: их не сносит обновление версии.

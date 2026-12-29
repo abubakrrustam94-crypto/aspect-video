@@ -702,15 +702,15 @@
   $('#capAuto').addEventListener('click', async function () {
     var it = item(); if (!it || busy) { if (!it) toast('Сначала выберите видео.'); return; }
     capAbort = new AbortController(); setBusy(true); showProgress(true); setProgress('Распознаю речь', 0, 'Подготовка…'); lockOn();
-    var title = 'Распознаю речь';
+    var title = S.asrEngine === 'tiny' ? 'Распознаю речь (TinyASR)' : 'Распознаю речь';
     try {
-      var list = await AV.transcribe(it.file, it.dur, it.start, it.end, { lang: $('#capLang').value, signal: capAbort.signal, onProgress: function (f, t) { setProgress(title, f, t); } });
+      var list = await AV.transcribe(it.file, it.dur, it.start, it.end, { lang: $('#capLang').value, engine: S.asrEngine, signal: capAbort.signal, onProgress: function (f, t) { setProgress(title, f, t); } });
       if (!list.length) { toast('Речь не найдена. Если в ролике говорят тихо, подними громкость или выбери язык вручную.', true); }
       else { it.caps = it.caps.concat(list.slice(0, 500)); renderCaps(); draw(); toast('Распознано подписей: ' + list.length + '. Проверь текст: нейросеть бывает неточной.'); }
     } catch (err) {
       if (err && err.message === 'abort') toast('Распознавание остановлено.');
       else { logError(err, 'субтитры (речь)'); toast('Не получилось: ' + ((err && err.message) || err), true); }
-    } finally { AV.stopWhisper(); capAbort = null; lockOff(); showProgress(false); setBusy(false); }
+    } finally { AV.stopWhisper(); if (AV.stopTiny) AV.stopTiny(); capAbort = null; lockOff(); showProgress(false); setBusy(false); }
   });
   $('#infoCopy').addEventListener('click', function () {
     var it = item(); if (!it || !it.meta) return;

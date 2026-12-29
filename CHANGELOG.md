@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.18.1 — Компоненты: TinyASR
+- `js/tinyasr-worker.js`: WebAssembly-движок TinyASR (один поток), `AV.transcribe(..., {engine: 'tiny'})`, слова с временем → подписи (пауза 0,8 с, до 42 знаков, до 4,5 с).
+- Компоненты `tinyasr-ru` (en-ru-uk) и `tinyasr-tg`; файлы в `vendor/tinyasr`, скачивание: `sh tools/get-tinyasr.sh`. Настройка `asrEngine`.
+- Лицензия TinyASR: GPL-3.0 или новее.
+
 ## 2.18.0 — Оптимизация: быстрее сохранение
 - `drawBlurBackground`: рисуются только полосы вокруг кадра, `imageSmoothingQuality='low'` (на холсте без ускорения «high» стоил ~19 мс на вызов). Ролик 4 с в 1080×1920: 8,9 с → 3,5 с.
 - `AV.stillOf`: кадр `<video>` копируется на холст исходного размера до масштабирования.

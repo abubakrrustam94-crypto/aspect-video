@@ -29,7 +29,7 @@ const srv = http.createServer((q, r) => {
     await open('tone.webm'); await tab('components'); await pg.waitForSelector('#compList .comp-card');
     await pg.waitForFunction(() => document.querySelectorAll('#compList .comp-card').length >= 3);
     const names = await pg.$$eval('#compList .comp-title b', e => e.map(x => x.textContent));
-    ok(names.length === 3 && names.some(n => /Шумоподавление/.test(n)) && names.some(n => /Распознавание речи/.test(n)), 'в списке три компонента: ' + names.join(' | '));
+    ok(names.length === 5 && names.some(n => /Шумоподавление/.test(n)) && names.some(n => /Распознавание речи/.test(n)), 'в списке пять компонентов: ' + names.join(' | '));
 
     // 2. интерполяция кадров: движущийся квадрат
     const ip = await pg.evaluate(() => {
