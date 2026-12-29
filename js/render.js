@@ -446,12 +446,18 @@
       var base = k * (v - 128) + 128 + add;
       lr[v] = base + w * 0.8; lg[v] = base; lb[v] = base - w * 0.8;
     }
-    var img = ctx.getImageData(0, 0, W, H), d = img.data, n = d.length, i;
-    for (i = 0; i < n; i += 4) {
-      var R = lr[d[i]], G = lg[d[i + 1]], B = lb[d[i + 2]];
-      if (sat !== 1) { var L = 0.299 * R + 0.587 * G + 0.114 * B; R = L + (R - L) * sat; G = L + (G - L) * sat; B = L + (B - L) * sat; }
-      if (p.sepia) { var r2 = 0.393 * R + 0.769 * G + 0.189 * B, g2 = 0.349 * R + 0.686 * G + 0.168 * B, b2 = 0.272 * R + 0.534 * G + 0.131 * B; R = r2; G = g2; B = b2; }
-      d[i] = R; d[i + 1] = G; d[i + 2] = B;
+    var img = ctx.getImageData(0, 0, W, H), d = img.data, n = d.length, i, R, G, B, L;
+    /* Целочисленная арифметика (доли в 1/256): на телефоне заметно быстрее, чем с дробными числами. Uint8ClampedArray сам обрезает до 0..255. */
+    var satI = Math.round(sat * 256), plain = satI === 256 && !p.sepia;
+    if (plain) {
+      for (i = 0; i < n; i += 4) { d[i] = lr[d[i]]; d[i + 1] = lg[d[i + 1]]; d[i + 2] = lb[d[i + 2]]; }
+    } else {
+      for (i = 0; i < n; i += 4) {
+        R = lr[d[i]]; G = lg[d[i + 1]]; B = lb[d[i + 2]];
+        if (satI !== 256) { L = (77 * R + 150 * G + 29 * B) >> 8; R = L + (((R - L) * satI) >> 8); G = L + (((G - L) * satI) >> 8); B = L + (((B - L) * satI) >> 8); if (R < 0) R = 0; if (G < 0) G = 0; if (B < 0) B = 0; if (R > 255) R = 255; if (G > 255) G = 255; if (B > 255) B = 255; }
+        if (p.sepia) { d[i] = (100 * R + 197 * G + 48 * B) >> 8; d[i + 1] = (89 * R + 176 * G + 43 * B) >> 8; d[i + 2] = (70 * R + 137 * G + 33 * B) >> 8; }
+        else { d[i] = R; d[i + 1] = G; d[i + 2] = B; }
+      }
     }
     ctx.putImageData(img, 0, 0);
   };

@@ -174,8 +174,8 @@
     if (k === 'mute' || k === '*') video.muted = S.mute;
     if (k === 'faceTrack' && S.faceTrack && S.mode === 'crop' && item() && !item().track && !item().noFace) runFaces(item());
     if (k === 'mode' && S.mode === 'crop' && S.faceTrack && item() && !item().track && !item().noFace) runFaces(item());
-    updateInfo();
-    draw();
+    if (!/^(col|wm|cap|pip|voice|music|trans|cover|fade)/.test(k)) updateInfo();   // на подпись, цвет и знак размер и длина не влияют: очередь заново не строим
+    drawSoon();
   }
   onSet(afterSet);
 
@@ -416,10 +416,28 @@
     });
   }
   function endHold() { if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; } holding = false; }
+  /* Перерисовка по требованию: при перетаскивании ползунка событий десятки в секунду, а кадр рисуем один раз за такт экрана. */
+  var drawQ = 0, timeLbl = $('#timeLbl'), seekEl = $('#seek');
+  function drawSoon() {
+    if (drawQ) return;
+    drawQ = requestAnimationFrame(function () { drawQ = 0; try { draw(); } catch (e) { logError(e, 'превью'); } });
+  }
+  /* Адаптивное качество превью: если на слабом телефоне кадр рисуется дольше ~26 мс (меньше 40 к/с не получится, видео начнёт
+     «тормозить»), во время просмотра размер превью уменьшается до половины, а на паузе снова полный. */
+  var pScale = 1, drawEma = 8;
+  AV.previewScale = function () { return pScale; };
+  AV.noteDraw = function (ms, playing) {
+    if (!playing) { if (pScale !== 1) { pScale = 1; drawEma = 8; return true; } return false; }
+    drawEma = drawEma * 0.85 + ms * 0.15;
+    if (drawEma > 26 && pScale > 0.5) { pScale = Math.max(0.5, pScale * 0.85); drawEma = 16; return false; }
+    if (drawEma < 9 && pScale < 1) { pScale = Math.min(1, pScale * 1.1); }
+    return false;
+  };
   function draw() {
     var it = item();
     if (!it || !video.videoWidth) return;
-    var o = outSize(it), p = AV.previewSize(o.w, o.h, 720);
+    var t0 = performance.now();
+    var o = outSize(it), p = AV.previewSize(o.w, o.h, Math.round(720 * (video.paused ? 1 : pScale)));
     if (pv.width !== p.w || pv.height !== p.h) { pv.width = p.w; pv.height = p.h; }
     var t = video.currentTime;
     syncPip(t, it);
@@ -433,8 +451,9 @@
       pctx.strokeStyle = 'rgba(0,0,0,.7)'; pctx.beginPath(); pctx.arc(mx, my, rr + pctx.lineWidth, 0, 6.2832); pctx.stroke();
       pctx.strokeStyle = '#fff'; pctx.beginPath(); pctx.arc(mx, my, rr, 0, 6.2832); pctx.stroke(); pctx.restore();
     }
-    $('#timeLbl').textContent = fmtTime(t);
-    if (document.activeElement !== $('#seek')) $('#seek').value = t;
+    timeLbl.textContent = fmtTime(t);
+    if (document.activeElement !== seekEl) seekEl.value = t;
+    if (AV.noteDraw(performance.now() - t0, !video.paused)) drawSoon();
   }
   function updateInfo() {
     var it = item(); if (!it) return;
@@ -494,6 +513,9 @@
   /* полоса миниатюр под ползунком: рисуется отдельным видео, превью не трогает */
   async function makeStrip(it) {
     var token = ++stripToken, cv = $('#strip'), w = Math.max(240, Math.round(cv.clientWidth || 320));
+    /* Миниатюрам даём место: сначала первый кадр и превью, потом, когда телефон свободен, второе видео для полосы. */
+    await new Promise(function (res) { if (window.requestIdleCallback) requestIdleCallback(function () { res(); }, { timeout: 1200 }); else setTimeout(res, 300); });
+    if (token !== stripToken) return;
     var h = 44, N = Math.max(4, Math.min(12, Math.round(w / 56)));
     cv.width = w * 2 / 2; cv.height = h;
     var g = cv.getContext('2d'); g.fillStyle = '#222'; g.fillRect(0, 0, w, h);
@@ -662,10 +684,10 @@
     it.caps.forEach(function (c, i) {
       var row = el('div', 'cap-row'); row.setAttribute('role', 'listitem');
       var tx = el('input'); tx.type = 'text'; tx.value = c.text; tx.maxLength = 200; tx.setAttribute('aria-label', 'Текст подписи ' + (i + 1));
-      tx.addEventListener('input', function () { c.text = tx.value; draw(); });
+      tx.addEventListener('input', function () { c.text = tx.value; drawSoon(); });
       function num(v, label, key) {
         var n = el('input', 'cap-t'); n.type = 'number'; n.step = '0.1'; n.min = '0'; n.inputMode = 'decimal'; n.value = (Math.round(v * 10) / 10).toString(); n.setAttribute('aria-label', label + ' ' + (i + 1) + ', секунды');
-        n.addEventListener('input', function () { var x = parseFloat(n.value); if (isFinite(x) && x >= 0) { c[key] = x; draw(); } });
+        n.addEventListener('input', function () { var x = parseFloat(n.value); if (isFinite(x) && x >= 0) { c[key] = x; drawSoon(); } });
         n.addEventListener('change', function () { if (c.end <= c.start) c.end = c.start + 0.5; renderCaps(); });
         return n;
       }
@@ -979,7 +1001,7 @@
   });
 
   /* ---------- наклейки ---------- */
-  function marksChanged() { draw(); }
+  function marksChanged() { drawSoon(); }
   function renderMarks() {
     var it = item(), list = $('#markList'); if (!list) return;
     list.replaceChildren(); if (!it || !it.marks) return;

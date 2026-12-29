@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.19.0 — Оптимизация: плавнее превью
+- `drawSoon()`: перерисовка превью по `requestAnimationFrame`, слияние частых вызовов (ползунки, подписи, наклейки). `afterSet` не зовёт `updateInfo` для ключей `col|wm|cap|pip|voice|music|trans|cover|fade`.
+- Адаптивный масштаб превью `AV.noteDraw`: при среднем времени кадра больше 26 мс превью до 50 % во время просмотра, на паузе 100 %.
+- `AV.colorGrade` в целых числах; полоса миниатюр ждёт `requestIdleCallback`; элементы времени и ползунка кэшируются.
+
 ## 2.18.1 — Компоненты: TinyASR
 - `js/tinyasr-worker.js`: WebAssembly-движок TinyASR (один поток), `AV.transcribe(..., {engine: 'tiny'})`, слова с временем → подписи (пауза 0,8 с, до 42 знаков, до 4,5 с).
 - Компоненты `tinyasr-ru` (en-ru-uk) и `tinyasr-tg`; файлы в `vendor/tinyasr`, скачивание: `sh tools/get-tinyasr.sh`. Настройка `asrEngine`.

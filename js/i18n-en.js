@@ -1092,4 +1092,10 @@ window.I18N_EN = {
   "движок": "engine",
   "детектор речи": "speech detector",
   "модель ": "model ",
+  "Оптимизация: плавнее превью": "Optimization: smoother preview",
+  "Ползунки больше не дёргают картинку: при перетаскивании превью перерисовывается один раз за такт экрана, а не на каждое событие. Одно движение ползунка стало в 4–20 раз дешевле.": "Sliders no longer make the picture stutter: while dragging, the preview is redrawn once per screen refresh instead of on every event. One slider movement became 4 to 20 times cheaper.",
+  "Список видео и подписи не перестраиваются, когда меняются только цвет, знак, подписи, картинка в картинке и звук.": "The video list and captions are not rebuilt when only color, watermark, captions, picture in picture or sound change.",
+  "Если телефон не успевает рисовать превью во время просмотра, оно временно становится меньше, а на паузе снова полное.": "If the phone cannot keep up drawing the preview during playback, it temporarily becomes smaller and is full size again on pause.",
+  "Цвет и фильтры считаются быстрее: целочисленная арифметика.": "Color and filters are computed faster: integer arithmetic.",
+  "Полоса миниатюр строится, когда телефон свободен, и не мешает показать первый кадр.": "The thumbnail strip is built when the phone is idle and does not delay the first frame.",
 };
