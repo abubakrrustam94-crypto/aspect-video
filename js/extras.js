@@ -373,13 +373,13 @@
     };
     drawComps();
     try {
-      var okList = [], bad = '', cs = HAS_OPFS ? [] : await swCaches();
+      var okList = [], bad = '', fails = [], cs = HAS_OPFS ? [] : await swCaches();
       if (!HAS_OPFS && !cs.length) { toast('Сайт ещё не установлен для офлайна. Открой его по https и подожди минуту.', true); return; }
       for (var i = 0; i < c.files.length; i++) {
         d.idx = i; d.file = c.files[i]; d.phase = 'wait'; paintComp(c);
         try {
           var r = await fetch(abs(c.files[i]), { cache: 'reload', signal: d.ctrl.signal });
-          if (!r.ok) continue;
+          if (!r.ok) { fails.push(baseName(c.files[i]) + ' (' + r.status + ')'); continue; }
           if (HAS_OPFS) {
             var before = d.done;
             await writeOpfs(c.files[i], r, onBytes);
@@ -389,13 +389,15 @@
             }
           } else { await cs[0].put(abs(c.files[i]), r); d.done += 1; }
           okList.push(c.files[i]);
-        } catch (e) { if (e && e.name === 'AbortError') throw e; /* один из wasm может отсутствовать, это не ошибка */ }
+        } catch (e) { if (e && e.name === 'AbortError') throw e; fails.push(baseName(c.files[i]) + ' (' + ((e && e.message) || 'ошибка') + ')'); /* один из wasm может отсутствовать, это не ошибка */ }
       }
       var ok = okList.length;
       if (HAS_OPFS && ok && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e3) { /* браузер решит сам */ } }
       if (bad) { toast('Файл не прошёл проверку подлинности и не сохранён: ' + bad, true); return; }
       var full = compComplete(c, okList);
-      toast(full ? 'Скачано: ' + c.name : 'Скачано не всё. Проверь соединение и повтори.', !full);
+      var miss = fails.filter(function (f) { return !/\.wasm \(/.test(f) || !okList.some(function (g) { return /\.wasm$/.test(g); }); });
+      if (!full && miss.length) logError(new Error('компонент ' + c.id + ': ' + miss.join(', ')), 'компоненты');
+      toast(full ? 'Скачано: ' + c.name : 'Скачано не всё' + (miss.length ? ': ' + miss.join(', ') + '.' : '.') + (miss.some(function (f) { return /\(404\)/.test(f); }) ? ' Файла нет на сайте: его надо добавить в папку vendor и обновить сайт.' : ' Проверь соединение и повтори.'), !full, { ms: 9000 });
     } catch (e) {
       if (e && e.name === 'AbortError') toast('Скачивание остановлено: ' + c.name);
       else { logError(e, 'компоненты'); toast('Не получилось скачать: ' + (e && e.message), true); }

@@ -1098,4 +1098,9 @@ window.I18N_EN = {
   "Если телефон не успевает рисовать превью во время просмотра, оно временно становится меньше, а на паузе снова полное.": "If the phone cannot keep up drawing the preview during playback, it temporarily becomes smaller and is full size again on pause.",
   "Цвет и фильтры считаются быстрее: целочисленная арифметика.": "Color and filters are computed faster: integer arithmetic.",
   "Полоса миниатюр строится, когда телефон свободен, и не мешает показать первый кадр.": "The thumbnail strip is built when the phone is idle and does not delay the first frame.",
+  "Компоненты: понятнее ошибка скачивания": "Components: clearer download error",
+  "Если компонент скачался не полностью, сообщение теперь называет файлы, которые не скачались, и ответ сервера. Ответ 404 значит, что файла нет на сайте.": "If a component was not downloaded completely, the message now names the files that failed and the server response. A 404 response means the file is not on the site.",
+  "Скачано не всё": "Not everything was downloaded",
+  " Файла нет на сайте: его надо добавить в папку vendor и обновить сайт.": " The file is not on the site: it must be added to the vendor folder and the site updated.",
+  " Проверь соединение и повтори.": " Check the connection and try again.",
 };

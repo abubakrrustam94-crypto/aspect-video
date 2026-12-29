@@ -1,4 +1,4 @@
-/* Тест v2.19.0: node tests/block20.js <папка-сайта> <папка-фикстур> <папка-результатов>
+/* Тест v2.19.1: node tests/block20.js <папка-сайта> <папка-фикстур> <папка-результатов>
    TinyASR: модель в подписях и компоненты. */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => {
 }).listen(8799, async () => {
   const b = await chromium.launch(process.env.AV_CHROME ? { executablePath: process.env.AV_CHROME } : process.env.AV_CHANNEL ? { channel: process.env.AV_CHANNEL } : {});
   const ctx = await b.newContext({ viewport: { width: 390, height: 900 }, locale: 'ru-RU' });
-  await ctx.addInitScript(() => { try { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.19.0'); } catch (e) { /* ничего */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.19.1'); } catch (e) { /* ничего */ } });
   const pg = await ctx.newPage(); const errs = [];
   pg.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   const tab = t => pg.click(`#settingsTabs [data-tab="${t}"]`);
@@ -53,6 +53,13 @@ const srv = http.createServer((q, r) => {
     // язык вне поддержки
     const bad = await pg.evaluate(async () => { const it = window.AVApp.Q()[0]; try { await AV.transcribe(it.file, it.dur, it.start, it.end, { engine: 'tiny', lang: 'tr' }); return 'нет ошибки'; } catch (e) { return e.message; } });
     ok(/Whisper/.test(bad), 'для турецкого просит Whisper: ' + bad);
+    // нет файла модели на сайте: сообщение называет файл и ответ 404
+    await ctx.route('**/vendor/tinyasr/tg.tzf.gz', r => r.fulfill({ status: 404, body: '' }));
+    await tab('components');
+    const row2 = pg.locator('#compList .comp-card').nth(4); await row2.locator('button:has-text("Скачать")').click();
+    await pg.waitForFunction(() => /404/.test(document.getElementById('toast').textContent), null, { timeout: 60000 }).catch(() => {});
+    const tt = await pg.textContent('#toast');
+    ok(/tg\.tzf\.gz \(404\)/.test(tt) && /нет на сайте/.test(tt), 'при 404 сообщение называет файл: ' + tt);
   } catch (e) { ok(false, 'исключение: ' + e.message.split('\n')[0]); }
   ok(errs.length === 0, 'нет ошибок страницы ' + errs.join(' | '));
   await b.close(); srv.close(); console.log(fails ? 'FAILED ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);
