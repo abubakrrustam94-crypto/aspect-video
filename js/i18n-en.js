@@ -1103,4 +1103,8 @@ window.I18N_EN = {
   "Скачано не всё": "Not everything was downloaded",
   " Файла нет на сайте: его надо добавить в папку vendor и обновить сайт.": " The file is not on the site: it must be added to the vendor folder and the site updated.",
   " Проверь соединение и повтори.": " Check the connection and try again.",
+  "Оптимизация: быстрее запуск": "Optimization: faster startup",
+  "Английский словарь (около 120 КБ) загружается только если выбран английский язык. Русскому интерфейсу он не нужен, страница стартует легче.": "The English dictionary (about 120 KB) is loaded only when English is selected. The Russian interface does not need it, so the page starts lighter.",
+  "Проверка кодеков больше не задерживает показ страницы: она идёт, когда браузер свободен, или сразу при добавлении видео.": "The codec check no longer delays showing the page: it runs when the browser is idle, or right away when a video is added.",
+  "Проверена память на длинных видео: после сохранения файл в память страницы не залипает, утечек не найдено.": "Memory was checked on long videos: after saving, the file does not stay in page memory and no leaks were found.",
 };

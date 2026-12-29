@@ -7,7 +7,7 @@
 (function () {
   var CYR = /[А-Яа-яЁё]/, ATTRS = ['aria-label', 'title', 'placeholder', 'alt', 'content'];
   var RU_LIKE = ['ru', 'be', 'uk', 'kk', 'ky', 'tg', 'uz', 'hy', 'az', 'mo'];
-  var EN = window.I18N_EN || {}, KEYS = null, cache = new Map(), lang = 'ru';
+  var EN = window.I18N_EN || {}, enLoading = false, KEYS = null, cache = new Map(), lang = 'ru';
   var tstore = new WeakMap(), astore = new WeakMap(), obs = null;
 
   function resolve() {
@@ -100,8 +100,19 @@
   }
   function stop() { if (obs) { obs.disconnect(); obs = null; } }
 
+  /* Английский словарь (~120 КБ) грузится только тем, кому он нужен: русскому интерфейсу он не нужен вовсе. */
+  function needEN(then) {
+    if (window.I18N_EN) { EN = window.I18N_EN; KEYS = null; cache.clear(); then(); return; }
+    if (enLoading) return;
+    enLoading = true;
+    var s = document.createElement('script'); s.src = 'js/i18n-en.js';
+    s.onload = function () { enLoading = false; EN = window.I18N_EN || {}; KEYS = null; cache.clear(); then(); };
+    s.onerror = function () { enLoading = false; };
+    document.head.appendChild(s);
+  }
   function apply() {
     var want = resolve();
+    if (want === 'en' && !window.I18N_EN) { needEN(apply); return; }
     document.documentElement.lang = want;
     if (want === lang && (want === 'ru' ? !obs : !!obs)) return;
     lang = want;

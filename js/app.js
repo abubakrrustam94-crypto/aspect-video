@@ -230,7 +230,7 @@
       var on = b.dataset.tab === name;
       b.setAttribute('aria-selected', on ? 'true' : 'false');
       b.tabIndex = on ? 0 : -1;
-      if (on) centerTab(b);
+      if (on) requestAnimationFrame(function () { centerTab(b); });
     });
     $$('#colSettings .card[data-tab]').forEach(function (c) { c.hidden = c.dataset.tab !== name; });
     ls.set(TAB_KEY, name);
@@ -301,6 +301,7 @@
     catch (e) { toast('Не удалось скопировать: выделите команду вручную.', true); }
   });
   async function addFiles(files) {
+    if (AV.probeFormats) AV.probeFormats();
     var list = Array.prototype.filter.call(files, function (f) { return (f.type && f.type.indexOf('video/') === 0) || VIDEO_EXT.test(f.name); });
     if (!list.length) { toast('Это не видео. Выберите видеофайл.', true); return; }
     var first = Q.length === 0, added = 0, failed = [];
@@ -1349,7 +1350,14 @@
     n.textContent = t;
     $$('#fmtCard [data-val]').forEach(function (b) { b.setAttribute('aria-disabled', FS && FS[b.dataset.val] === false ? 'true' : 'false'); });
   }
-  AV.formatSupport().then(function (r) { FS = r; updateFmtNote(); }).catch(function () { /* оставим как есть */ });
+  /* Проверка кодеков (создаёт пробные кодировщики, ~40 мс) не мешает показать страницу: делаем, когда браузер свободен, или сразу при добавлении видео. */
+  var probed = false;
+  function probeFormats() {
+    if (probed) return; probed = true;
+    AV.formatSupport().then(function (r) { FS = r; updateFmtNote(); }).catch(function () { /* оставим как есть */ });
+  }
+  AV.probeFormats = probeFormats;
+  if (window.requestIdleCallback) requestIdleCallback(probeFormats, { timeout: 2500 }); else setTimeout(probeFormats, 1200);
 
   /* ---------- имя файла, оценка размера ---------- */
   function nextN(index) { return String((+ls.get(COUNT_KEY) || 0) + 1 + (index || 0)).padStart(3, '0'); }
