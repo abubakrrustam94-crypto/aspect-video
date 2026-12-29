@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Aspect Studio Video — язык интерфейса.
    Тексты в разметке и коде остаются русскими. В английском режиме все текстовые узлы и подписи (aria-label, title, placeholder, alt)

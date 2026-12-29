@@ -31,3 +31,21 @@
 ## TinyASR (распознавание речи)
 
 Модель и движок TinyASR (Telegram, https://github.com/dkaraush/tinyasr) распространяются по лицензии **GPL-3.0 или новее**, текст в `vendor/tinyasr/LICENSE`. Файлы моделей большие и в архив обновления не входят: после распаковки запустите `sh tools/get-tinyasr.sh` (скачает их из репозитория TinyASR и проверит SHA-256), затем закоммитьте `vendor/tinyasr`. Из сайта они ставятся на вкладке «Компоненты».
+
+## Лицензия
+
+Код сайта распространяется по лицензии **GNU GPL версии 3 или новее** (GPL-3.0-or-later), полный текст в файле `LICENSE`. Причина: в сайт входит TinyASR (движок и модели Telegram) под той же лицензией, поэтому сайт в целом тоже раздаётся под ней. Исходный код открыт: https://github.com/abubakrrustam94-crypto/aspect-video
+
+Сторонние части и их лицензии (по данным их репозиториев; тексты лежат рядом с файлами, где они есть):
+
+| Часть | Где | Лицензия |
+|---|---|---|
+| TinyASR (движок, модели, Silero VAD) | `vendor/tinyasr/` | GPL-3.0-or-later (`vendor/tinyasr/LICENSE`; дополнительное разрешение апстрима для магазинов приложений: `vendor/tinyasr/LICENSE-EXCEPTION.md`) |
+| mp4-muxer, webm-muxer | `vendor/` | MIT |
+| gifenc | `vendor/gifenc.js` | MIT |
+| mp4box.js | `vendor/mp4box/` | BSD (`vendor/mp4box/LICENSE`) |
+| RNNoise (шумоподавление) | `vendor/rnnoise/` | Apache-2.0 (`vendor/rnnoise/LICENSE`) |
+| TensorFlow.js, BlazeFace | `vendor/tfjs/`, `vendor/blazeface/` | Apache-2.0 |
+| Whisper (скачивается как компонент) | `vendor/whisper/` | лицензия проекта Whisper / используемой сборки |
+
+Если замечаешь неверную атрибуцию, открой issue или напиши мне, поправлю.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Защита от смешанных версий: если файлы из кэша не совпадают с index.html, чистим кэш и один раз перезагружаемся */
 (function () {

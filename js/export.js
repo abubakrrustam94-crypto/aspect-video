@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Aspect Studio Video — экспорт.
    1) Основной путь: WebCodecs (H.264 + AAC) → MP4 через mp4-muxer. Быстрее реального времени, кадр в кадр.
       Большие файлы пишутся прямо на диск (OPFS), а не копятся в оперативной памяти.

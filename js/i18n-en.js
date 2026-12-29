@@ -1107,4 +1107,9 @@ window.I18N_EN = {
   "Английский словарь (около 120 КБ) загружается только если выбран английский язык. Русскому интерфейсу он не нужен, страница стартует легче.": "The English dictionary (about 120 KB) is loaded only when English is selected. The Russian interface does not need it, so the page starts lighter.",
   "Проверка кодеков больше не задерживает показ страницы: она идёт, когда браузер свободен, или сразу при добавлении видео.": "The codec check no longer delays showing the page: it runs when the browser is idle, or right away when a video is added.",
   "Проверена память на длинных видео: после сохранения файл в память страницы не залипает, утечек не найдено.": "Memory was checked on long videos: after saving, the file does not stay in page memory and no leaks were found.",
+  "Лицензия и надёжная загрузка моделей": "License and reliable model download",
+  "Сайт теперь открыто лицензирован: GPL-3.0 или новее, потому что в него входит TinyASR под той же лицензией. Текст в файле LICENSE, список сторонних частей в README, ссылка есть в «О программе».": "The site is now openly licensed: GPL-3.0 or later, because it includes TinyASR under the same license. The text is in the LICENSE file, third-party parts are listed in the README, and there is a link in About.",
+  "Скрипт tools/get-tinyasr.sh сверяет каждый файл с контрольной суммой и заново качает битые или недокачанные, а не пропускает их.": "The tools/get-tinyasr.sh script checks every file against its checksum and re-downloads broken or incomplete ones instead of skipping them.",
+  "Лицензия: GPL-3.0 или новее.": "License: GPL-3.0 or later.",
+  "Текст лицензии": "License text",
 };

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Aspect Studio Video — шумоподавление звука.
    RNNoise (Xiph/Mozilla, нейросеть на 100 КБ) в WebAssembly: vendor/rnnoise. Работает на частоте 48 кГц кусками по 480 отсчётов

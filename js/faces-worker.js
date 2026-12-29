@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Воркер определения лиц: BlazeFace на tfjs (WASM, при неудаче — CPU). Работает вне основного потока, интерфейс не подвисает. */
 const DIR = new URL('../vendor/blazeface/', self.location.href).href, TF = new URL('../vendor/tfjs/', self.location.href).href;

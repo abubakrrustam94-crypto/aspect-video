@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Aspect Studio Video — последний проект.
    Хранит в IndexedDB только описание: имена файлов, размеры, фрагмент, вырезанные паузы, подписи, поворот. Самих видео здесь нет

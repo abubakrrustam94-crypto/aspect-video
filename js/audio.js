@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Aspect Studio Video — чтение звука.
    Для MP4/MOV звук декодируется по частям (AudioDecoder + mp4box): память не растёт с длиной ролика, поэтому

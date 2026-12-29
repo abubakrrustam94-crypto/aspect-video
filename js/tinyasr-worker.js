@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Воркер распознавания речи TinyASR (Telegram, GPL-3.0-or-later), WebAssembly на устройстве, один поток.
    Компонент «TinyASR»: файлы лежат в vendor/tinyasr. Классический воркер: new Worker('js/tinyasr-worker.js').
    Сообщения: {type:'init', wasm, vad, model} → {ok}; {type:'run', audio: Float32Array 16 кГц, lang} → {ok, words:[{text,start,end}]}.

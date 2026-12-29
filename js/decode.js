@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Aspect Studio Video — быстрое чтение кадров.
    Обычный путь: для каждого кадра результата ставим скрытое <video> на нужное время и ждём «seeked». Это медленно.

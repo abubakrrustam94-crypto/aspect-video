@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Воркер распознавания речи: Whisper tiny (ONNX, 8 бит) на transformers.js, WebAssembly, всё на устройстве.
    Файлы лежат в vendor/whisper (компонент «Распознавание речи»). Модуль-воркер: запускается как new Worker(url, {type:'module'}). */
 import { pipeline, env } from '../vendor/whisper/transformers.min.js';

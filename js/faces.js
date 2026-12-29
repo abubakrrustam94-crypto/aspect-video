@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Aspect Studio Video — слежение за лицом для режима «Обрезать».
    Модель BlazeFace (MediaPipe) лежит рядом с сайтом (vendor/blazeface, vendor/tfjs), грузится при первом запуске и работает

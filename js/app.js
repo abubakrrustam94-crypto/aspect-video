@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Aspect Studio Video — интерфейс: очередь, превью, настройки, экспорт */
 (function () {

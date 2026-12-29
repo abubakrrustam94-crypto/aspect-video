@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Aspect Studio Video — автосубтитры (Whisper tiny или TinyASR, на устройстве).
    AV.transcribe(file, dur, start, end, opt) → [{ text, start, end }] во времени исходного ролика.

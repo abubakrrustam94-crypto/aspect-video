@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Aspect Studio Video — анализ: стабилизация, тишина, разбор файлов субтитров. Всё считается на устройстве. */
 (function () {

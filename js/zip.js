@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Aspect Studio Video — архив ZIP без сжатия (видео уже сжато, поэтому «store»).
    AV.makeZip([{ name, blob }]) → Promise<Blob>. Файлы читаются кусками, в памяти держится один кусок, итог собирается как Blob из частей.

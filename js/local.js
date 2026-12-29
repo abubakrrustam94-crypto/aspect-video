@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 /* Aspect Studio Video — мелочи на устройстве: предложение установить приложение и журнал скорости сохранений.
    Ничего никуда не отправляется: журнал лежит в localStorage. */
