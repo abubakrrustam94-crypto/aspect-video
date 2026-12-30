@@ -979,6 +979,49 @@
     voiceAudio = new Audio(voice.url); var pr = voiceAudio.play(); if (pr && pr.catch) pr.catch(function () { /* не дали играть */ });
   });
   $('#voiceClear').addEventListener('click', function () { if (voiceAudio) voiceAudio.pause(); if (voice) URL.revokeObjectURL(voice.url); voice = null; voiceUI(); updateEstimate(); });
+  /* озвучка текста: Piper на устройстве; результат становится «голосом» как запись с микрофона */
+  async function ttsApply(it, pcm, rate, start) {
+    var AC = window.AudioContext || window.webkitAudioContext, ac = new AC({ sampleRate: 48000 }), blob = AV.pcmToWav(pcm, rate);
+    try {
+      var buf = await ac.decodeAudioData(await blob.arrayBuffer());
+      if (voice) URL.revokeObjectURL(voice.url);
+      var ch = buf.getChannelData(0).slice();
+      voice = { itemId: it.id, start: start, l: ch, r: ch, dur: buf.length / buf.sampleRate, url: URL.createObjectURL(blob) };
+    } finally { try { ac.close(); } catch (e) { /* ничего */ } }
+    voiceUI(); updateEstimate();
+  }
+  async function ttsRun(what) {
+    var it = item(); if (!it || busy) { if (!it) toast('Сначала выберите видео.'); return; }
+    var texts, caps = null;
+    if (what === 'caps') {
+      caps = it.caps.filter(function (c) { return /\S/.test(c.text) && c.end > it.start && c.start < it.end; }).sort(function (a, b) { return a.start - b.start; });
+      if (!caps.length) { toast('Подписей нет: распознайте речь, загрузите файл или напишите их.'); return; }
+      texts = caps.map(function (c) { return c.text; });
+    } else {
+      var t = $('#ttsText').value.trim(); if (!t) { toast('Введите текст для озвучки.'); return; }
+      texts = [t];
+    }
+    capAbort = new AbortController(); setBusy(true); showProgress(true); setProgress('Озвучиваю текст', 0, 'Подготовка…'); lockOn();
+    try {
+      var out = await AV.speakMany(texts, $('#ttsVoice').value, { speed: parseFloat($('#ttsSpeed').value) || 1, signal: capAbort.signal, onProgress: function (f, tx) { setProgress('Озвучиваю текст', f, tx); } });
+      var rate = (out.filter(Boolean)[0] || {}).rate;
+      if (!rate) throw new Error('В тексте нет слов для озвучки.');
+      var start, pcm;
+      if (!caps) { pcm = out[0].pcm; start = outAt(it, Math.max(it.start, Math.min(video.currentTime, it.end))); }
+      else {
+        var t0 = outAt(it, Math.max(it.start, caps[0].start)), cur = 0, place = [];
+        out.forEach(function (o, i) { if (!o) return; var at = Math.max(cur, outAt(it, Math.max(it.start, Math.min(it.end, caps[i].start))) - t0); place.push([at, o.pcm]); cur = at + o.pcm.length / rate + 0.1; });
+        pcm = new Float32Array(Math.ceil(cur * rate) + 1); place.forEach(function (p) { pcm.set(p[1], Math.round(p[0] * rate)); }); start = t0;
+      }
+      await ttsApply(it, pcm, rate, start);
+      toast('Озвучка готова: ' + fmtTime(voice.dur) + '. Прослушай её в блоке «Голос с микрофона».');
+    } catch (err) {
+      if (err && err.message === 'abort') toast('Озвучка остановлена.');
+      else { logError(err, 'озвучка'); toast('Не получилось: ' + ((err && err.message) || err), true); }
+    } finally { AV.stopTts(); capAbort = null; lockOff(); showProgress(false); setBusy(false); }
+  }
+  $('#ttsGo').addEventListener('click', function () { ttsRun('text'); });
+  $('#ttsCaps').addEventListener('click', function () { ttsRun('caps'); });
 
   /* ---------- обложка ---------- */
   var cover = null;

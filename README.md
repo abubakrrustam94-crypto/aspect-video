@@ -36,6 +36,10 @@
 
 Движок Bergamot (Mozilla, https://github.com/browsermt/bergamot-translator, сборка из npm-пакета `@anylang/bergamot-wasm`) и модели Firefox Translations (en→ru, ru→en, en→uk) распространяются по лицензии **MPL-2.0**. Движок лежит в `vendor/translate/bergamot.mjs` и `bergamot.wasm`, текст лицензии в `vendor/translate/LICENSE`. Модели (около 35 МБ каждая) в архив обновления не входят: после распаковки запустите `sh tools/get-translate.sh` (скачает их из npm-пакетов `@langle/mt-*`, склеит части и проверит SHA-256), затем закоммитьте `vendor/translate`. Из сайта они ставятся на вкладке «Компоненты».
 
+## Озвучка текста
+
+Голос Piper (https://github.com/rhasspy/piper) читает текст на устройстве. Фонемы даёт сборка piper-phonemize из npm-пакета `@diffusionstudio/piper-wasm` (MIT, внутри espeak-ng под GPL-3.0 или новее), звук считает нейросеть через onnxruntime-web 1.20.1 (MIT). Файлы лежат в `vendor/piper/`, сторонние части и условия данных голоса описаны в `vendor/piper/NOTICE.md`. Малые файлы входят в архив обновления, большие (данные espeak-ng, движок нейросети, голос) скачайте командой `sh tools/get-piper.sh` (проверяет SHA-256), затем закоммитьте `vendor/piper`. Из сайта они ставятся на вкладке «Компоненты».
+
 ## Лицензия
 
 Код сайта распространяется по лицензии **GNU GPL версии 3 или новее** (GPL-3.0-or-later), полный текст в файле `LICENSE`. Это выбор автора: все сторонние части ниже совместимы с GPL-3.0. Исходный код открыт: https://github.com/abubakrrustam94-crypto/aspect-video
@@ -46,6 +50,9 @@
 |---|---|---|
 | TinyASR (движок, модели распознавания и языка) | `vendor/tinyasr/` | Apache-2.0 (`vendor/tinyasr/LICENSE`) |
 | Silero VAD | `vendor/tinyasr/silero_vad.onnx.gz` | MIT |
+| piper-phonemize, onnxruntime-web (озвучка) | `vendor/piper/` | MIT |
+| espeak-ng (внутри piper-phonemize) | `vendor/piper/piper_phonemize.*` | GPL-3.0 или новее |
+| Голос Piper en_US-lessac-medium | `vendor/piper/en_US-lessac-medium.*` | данные Blizzard 2013, условия в `vendor/piper/NOTICE.md` |
 | Bergamot (движок перевода) и модели Firefox Translations | `vendor/translate/` | MPL-2.0 (`vendor/translate/LICENSE`) |
 | mp4-muxer, webm-muxer | `vendor/` | MIT |
 | gifenc | `vendor/gifenc.js` | MIT |

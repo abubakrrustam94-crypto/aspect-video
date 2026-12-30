@@ -296,6 +296,20 @@
       'vendor/translate/enuk.lex.bin': 'dbfd4f8dc95da9c575164f7fc95ef00a2fb5f7d9f51b656559f99eeebdb57c87',
       'vendor/translate/enuk.vocab.spm': '4dd6a91feff71e745395dcc0d52f885848ca0d843d5f70628ca51b3be1b70b45'
     }
+  }, {
+    id: 'tts-lessac', icon: 'activity', bytes: 93358908, name: 'Озвучка: английский (Lessac)', size: '~89 МБ',
+    desc: 'Озвучивает текст и подписи английским голосом Lessac (Piper, нейросеть на устройстве). Движок: piper-phonemize с espeak-ng и onnxruntime-web. Данные голоса: Blizzard 2013, условия в vendor/piper/NOTICE.md.',
+    files: ['vendor/piper/piper_phonemize.js', 'vendor/piper/piper_phonemize.wasm', 'vendor/piper/piper_phonemize.data', 'vendor/piper/ort.wasm.min.mjs', 'vendor/piper/ort-wasm-simd-threaded.mjs', 'vendor/piper/ort-wasm-simd-threaded.wasm', 'vendor/piper/en_US-lessac-medium.onnx', 'vendor/piper/en_US-lessac-medium.onnx.json'],
+    sha: {
+      'vendor/piper/piper_phonemize.js': 'fef0c2fc442d24fdef5c7c7cc37d5da2314407640fe11ab1bfe347c723dff19b',
+      'vendor/piper/piper_phonemize.wasm': 'b777cd107a91d2bcc6a1ea46f2c26a662a7407394fe84589198aeaa83dd7a9d6',
+      'vendor/piper/piper_phonemize.data': '29f1025eb23a5b5c192cd14a6efbce4509402ff265405072ee6f7d1a09b78f8c',
+      'vendor/piper/ort.wasm.min.mjs': 'f53ed4792e758e7232f779d479eb8931b97ff3ab2e3b9a33ee00d1251ffdaad6',
+      'vendor/piper/ort-wasm-simd-threaded.mjs': '745eb7c0ce6f18a6aa521971b2877babc7ffb27eecb58ab3bc6e5ef4692672e8',
+      'vendor/piper/ort-wasm-simd-threaded.wasm': '207d02be4591c156b0a98f024f3d58005b5b04c92274d759fb390338c63559ea',
+      'vendor/piper/en_US-lessac-medium.onnx': '5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f',
+      'vendor/piper/en_US-lessac-medium.onnx.json': 'efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0'
+    }
   }];
   var abs = function (p) { return new URL(p, location.href).href; };
   /* Компоненты лежат в файловой системе сайта (OPFS, папка aspect-video-components), а не в кэше сайта: их не сносит обновление версии.

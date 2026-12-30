@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="av-version" content="2.22.0">
+<meta name="av-version" content="2.23.0">
 <meta name="theme-color" content="#0f0f14">
 <meta name="description" content="Меняет формат видео без обрезки: Reels, Shorts, пост 4:5, YouTube. Всё работает в браузере, видео никуда не загружается.">
 <title>Aspect Studio Video</title>
@@ -406,6 +406,21 @@
           <div><span class="field-label">Громкость голоса</span><div class="range-row"><input type="range" data-key="voiceVol" min="0" max="200" step="5" aria-label="Громкость голоса"><output data-out="voiceVol" data-unit="%"></output></div></div>
           <label class="switch"><input type="checkbox" data-key="voiceDuck"><span class="track"></span><span>Приглушать звук видео, пока говорю</span></label>
         </div>
+      </section>
+
+      <section class="card" data-tab="video" id="ttsCard">
+        <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg> Озвучка текста</div>
+        <p class="note" style="margin-top:0">Нейросеть читает текст голосом на устройстве, ничего не отправляется. Результат становится голосом поверх видео, как запись с микрофона: его можно прослушать, убавить громкость или удалить в блоке выше. Нужен компонент «Озвучка» на вкладке «Компоненты».</p>
+        <textarea id="ttsText" class="input" rows="3" maxlength="2000" placeholder="Текст для озвучки" aria-label="Текст для озвучки" style="width:100%;box-sizing:border-box"></textarea>
+        <div class="row" style="margin:10px 0 0">
+          <select id="ttsVoice" class="select" aria-label="Голос"><option value="en_US-lessac-medium" data-i18n-skip>English — Lessac</option></select>
+          <select id="ttsSpeed" class="select" aria-label="Скорость речи"><option value="0.85">Медленнее</option><option value="1" selected>Обычно</option><option value="1.2">Быстрее</option></select>
+        </div>
+        <div class="row" style="margin:10px 0 0">
+          <button type="button" class="btn btn-tonal btn-sm" id="ttsGo">Озвучить текст</button>
+          <button type="button" class="btn btn-outlined btn-sm" id="ttsCaps">Озвучить подписи</button>
+        </div>
+        <p class="note" id="ttsStatus" aria-live="polite">Голос сейчас английский: текст на другом языке прозвучит неверно. «Озвучить подписи» читает каждую подпись в её время.</p>
       </section>
 
       <section class="card" data-tab="video" id="coverCard">
@@ -952,6 +967,7 @@
 <script src="js/scenes.js"></script>
 <script src="js/bench.js"></script>
 <script src="js/subsai.js"></script>
+<script src="js/tts.js"></script>
 <script src="js/local.js"></script>
 <script src="js/export.js"></script>
 <script src="js/app.js"></script>

@@ -1,4 +1,4 @@
-/* Тест v2.22.0: полный экран. node tests/block15.js <папка-сайта> <папка-фикстур> */
+/* Тест v2.23.0: полный экран. node tests/block15.js <папка-сайта> <папка-фикстур> */
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const [root, fx] = process.argv.slice(2);
 const mime = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/json', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.json': 'application/json' };
@@ -7,7 +7,7 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const errs = [];
   for (const mode of ['системный', 'запасной (без Fullscreen API)']) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 800 } });
-    await ctx.addInitScript(() => { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.22.0'); });
+    await ctx.addInitScript(() => { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.23.0'); });
     if (mode !== 'системный') await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; Element.prototype.webkitRequestFullscreen = undefined; });
     const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('http://localhost:8797/index.html'); await pg.waitForSelector('#uploadBtn');
@@ -36,7 +36,7 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
   /* телефон: панель управления должна стоять сразу под картинкой, не пересекаться с ней и не уходить к нижнему краю (там системные подсказки) */
   for (const vp of [{ width: 360, height: 780 }, { width: 780, height: 360 }]) {
     const ctx = await b.newContext({ viewport: vp });
-    await ctx.addInitScript(() => { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.22.0'); });
+    await ctx.addInitScript(() => { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.23.0'); });
     const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('http://localhost:8797/index.html'); await pg.waitForSelector('#uploadBtn');
     await pg.setInputFiles('#fileInput', path.join(fx, 'a.webm')); await pg.waitForSelector('#previewCard:not([hidden])', { timeout: 30000 }); await pg.waitForTimeout(1500);
