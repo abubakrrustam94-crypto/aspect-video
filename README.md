@@ -28,19 +28,20 @@
 - Браузер для отдельного теста: `AV_CHANNEL=chrome` или `AV_CHROME=/путь/к/chrome`. `AV_REQUIRE_AAC=1` считает отсутствие AAC ошибкой.
 - На GitHub те же проверки запускает `.github/workflows/test.yml` при каждом push.
 
-## TinyASR (распознавание речи)
+## TinyASR (распознавание речи, язык, детектор речи)
 
-Модель и движок TinyASR (Telegram, https://github.com/dkaraush/tinyasr) распространяются по лицензии **GPL-3.0 или новее**, текст в `vendor/tinyasr/LICENSE`. Файлы моделей большие и в архив обновления не входят: после распаковки запустите `sh tools/get-tinyasr.sh` (скачает их из репозитория TinyASR и проверит SHA-256), затем закоммитьте `vendor/tinyasr`. Из сайта они ставятся на вкладке «Компоненты».
+Движок и модели TinyASR (Telegram, https://github.com/dkaraush/tinyasr) распространяются по лицензии **Apache-2.0**, текст в `vendor/tinyasr/LICENSE`; детектор речи Silero VAD, который идёт вместе с ними, под MIT. Файлы моделей большие и в архив обновления не входят: после распаковки запустите `sh tools/get-tinyasr.sh` (скачает их из репозитория TinyASR и проверит SHA-256; битые файлы скачает заново), затем закоммитьте `vendor/tinyasr`. Из сайта они ставятся на вкладке «Компоненты»: русский/английский/украинский, таджикский и «Язык и речь» (определение языка и точный поиск речи для «Вырезать паузы», около 7,6 МБ).
 
 ## Лицензия
 
-Код сайта распространяется по лицензии **GNU GPL версии 3 или новее** (GPL-3.0-or-later), полный текст в файле `LICENSE`. Причина: в сайт входит TinyASR (движок и модели Telegram) под той же лицензией, поэтому сайт в целом тоже раздаётся под ней. Исходный код открыт: https://github.com/abubakrrustam94-crypto/aspect-video
+Код сайта распространяется по лицензии **GNU GPL версии 3 или новее** (GPL-3.0-or-later), полный текст в файле `LICENSE`. Это выбор автора: все сторонние части ниже совместимы с GPL-3.0. Исходный код открыт: https://github.com/abubakrrustam94-crypto/aspect-video
 
 Сторонние части и их лицензии (по данным их репозиториев; тексты лежат рядом с файлами, где они есть):
 
 | Часть | Где | Лицензия |
 |---|---|---|
-| TinyASR (движок, модели, Silero VAD) | `vendor/tinyasr/` | GPL-3.0-or-later (`vendor/tinyasr/LICENSE`; дополнительное разрешение апстрима для магазинов приложений: `vendor/tinyasr/LICENSE-EXCEPTION.md`) |
+| TinyASR (движок, модели распознавания и языка) | `vendor/tinyasr/` | Apache-2.0 (`vendor/tinyasr/LICENSE`) |
+| Silero VAD | `vendor/tinyasr/silero_vad.onnx.gz` | MIT |
 | mp4-muxer, webm-muxer | `vendor/` | MIT |
 | gifenc | `vendor/gifenc.js` | MIT |
 | mp4box.js | `vendor/mp4box/` | BSD (`vendor/mp4box/LICENSE`) |

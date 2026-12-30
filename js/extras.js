@@ -235,7 +235,7 @@
     }
   }, {
     id: 'tinyasr-ru', icon: 'copy', bytes: 37104974, name: 'TinyASR: русский, английский, украинский', size: '~36 МБ',
-    desc: 'Для «Распознать речь» с моделью TinyASR (Telegram, лицензия GPL-3.0). Быстрая и компактная, работает на устройстве. Один компонент даёт три языка.',
+    desc: 'Для «Распознать речь» с моделью TinyASR (Telegram, лицензия Apache-2.0). Быстрая и компактная, работает на устройстве. Один компонент даёт три языка.',
     files: ['vendor/tinyasr/tinyasr.wasm', 'vendor/tinyasr/tinyasr-relaxed.wasm', 'vendor/tinyasr/silero_vad.onnx.gz', 'vendor/tinyasr/en-ru-uk.tzf.gz'],
     sha: {
       'vendor/tinyasr/tinyasr.wasm': 'feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7',
@@ -252,6 +252,16 @@
       'vendor/tinyasr/tinyasr-relaxed.wasm': '02f5b68c069a71596817992adfdfeb1657e979b39fdb9463c48ecbef7acf1e1d',
       'vendor/tinyasr/silero_vad.onnx.gz': '4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13',
       'vendor/tinyasr/tg.tzf.gz': '33eaf337b15c98673606e8865be06aa5847c329aed16fd623ac80cdf46592785'
+    }
+  }, {
+    id: 'tinylid', icon: 'activity', bytes: 7582051, name: 'Язык и речь', size: '~7,6 МБ',
+    desc: 'Сам определяет язык речи для автосубтитров (русский, английский, украинский, таджикский) и точно находит речь для «Вырезать паузы»: детектор Silero отличает голос от музыки и шума. Лицензии Apache-2.0 и MIT.',
+    files: ['vendor/tinyasr/tinyasr.wasm', 'vendor/tinyasr/tinyasr-relaxed.wasm', 'vendor/tinyasr/silero_vad.onnx.gz', 'vendor/tinyasr/tinylid.bin.gz'],
+    sha: {
+      'vendor/tinyasr/tinyasr.wasm': 'feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7',
+      'vendor/tinyasr/tinyasr-relaxed.wasm': '02f5b68c069a71596817992adfdfeb1657e979b39fdb9463c48ecbef7acf1e1d',
+      'vendor/tinyasr/silero_vad.onnx.gz': '4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13',
+      'vendor/tinyasr/tinylid.bin.gz': '3c5a84e8ef21c8245f07a9fe1f3ea2c0bf1366b2a2db7ecc26668d491ecf8e79'
     }
   }];
   var abs = function (p) { return new URL(p, location.href).href; };

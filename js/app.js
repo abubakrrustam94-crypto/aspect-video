@@ -728,13 +728,17 @@
     capAbort = new AbortController(); setBusy(true); showProgress(true); setProgress('Распознаю речь', 0, 'Подготовка…'); lockOn();
     var title = S.asrEngine === 'tiny' ? 'Распознаю речь (TinyASR)' : 'Распознаю речь';
     try {
-      var list = await AV.transcribe(it.file, it.dur, it.start, it.end, { lang: $('#capLang').value, engine: S.asrEngine, signal: capAbort.signal, onProgress: function (f, t) { setProgress(title, f, t); } });
+      var list = await AV.transcribe(it.file, it.dur, it.start, it.end, { lang: $('#capLang').value, engine: S.asrEngine, signal: capAbort.signal, onProgress: function (f, t) { setProgress(title, f, t); },
+        onLang: function (l, why) {
+          var nm = { ru: 'русский', en: 'английский', uk: 'украинский', tg: 'таджикский' }[l] || l;
+          toast(why ? 'Язык не определён (' + why + '), беру русский. Выбери язык вручную, если речь другая.' : 'Язык речи определён: ' + nm + '. Если это не так, выбери язык вручную.');
+        } });
       if (!list.length) { toast('Речь не найдена. Если в ролике говорят тихо, подними громкость или выбери язык вручную.', true); }
       else { it.caps = it.caps.concat(list.slice(0, 500)); renderCaps(); draw(); toast('Распознано подписей: ' + list.length + '. Проверь текст: нейросеть бывает неточной.'); }
     } catch (err) {
       if (err && err.message === 'abort') toast('Распознавание остановлено.');
       else { logError(err, 'субтитры (речь)'); toast('Не получилось: ' + ((err && err.message) || err), true); }
-    } finally { AV.stopWhisper(); if (AV.stopTiny) AV.stopTiny(); capAbort = null; lockOff(); showProgress(false); setBusy(false); }
+    } finally { AV.stopWhisper(); if (AV.stopTiny) AV.stopTiny(); if (AV.stopLid) AV.stopLid(); capAbort = null; lockOff(); showProgress(false); setBusy(false); }
   });
   $('#infoCopy').addEventListener('click', function () {
     var it = item(); if (!it || !it.meta) return;
@@ -1313,9 +1317,16 @@
     var it = item(), s = $('#silStatus'); if (!it || busy) return;
     var btns = $$('#silCard button'); btns.forEach(function (b) { b.disabled = true; });
     s.textContent = 'Анализирую звук…';
-    soundOf(it).then(function (an) {
-      var clip = function (a) { return a.map(function (x) { return [Math.max(it.start, x[0]), Math.min(it.end, x[1])]; }).filter(function (x) { return x[1] - x[0] >= 0.2; }); };
-      var iv = clip((S.silSpeech ? AV.speechIntervals : AV.soundIntervals)(an, 0.7, 0.12));
+    var clip = function (a) { return a.map(function (x) { return [Math.max(it.start, x[0]), Math.min(it.end, x[1])]; }).filter(function (x) { return x[1] - x[0] >= 0.2; }); };
+    var vadTry = S.silSpeech && AV.vadIntervals                     // детектор Silero (компонент «Язык и речь»), если он скачан
+      ? AV.vadIntervals(it.file, it.dur, it.start, it.end, { minSilence: 0.7 }).then(function (v) { return clip(v); }, function () { return null; }).finally(function () { AV.stopLid(); })
+      : Promise.resolve(null);
+    vadTry.then(function (vadIv) {
+      return soundOf(it).then(function (an) { return [an, vadIv]; });
+    }).then(function (pair) {
+      var an = pair[0], iv, usedVad = false;
+      if (pair[1] && pair[1].length) { iv = pair[1]; usedVad = true; }
+      else iv = clip((S.silSpeech ? AV.speechIntervals : AV.soundIntervals)(an, 0.7, 0.12));
       if (!iv.length && S.silSpeech) {                  // речи нет (музыка, шум): ищем по громкости, как раньше
         iv = clip(AV.soundIntervals(an, 0.7, 0.12));
         if (iv.length) toast('Речи не нашлось, паузы ищу по громкости.');
@@ -1327,6 +1338,7 @@
       syncTrim(it); video.currentTime = it.start; updateInfo(); updateEstimate(); draw();
       var saved = before - srcDur(it);
       s.textContent = saved < 0.2 ? 'Тишины не нашлось, ролик остался как был.' : it.cuts ? '' : 'Убрано по краям: ' + fmtTime(saved) + '.';
+      if (usedVad && saved >= 0.2) toast('Речь найдена детектором Silero.');
       if (it.cuts) updateSilStatus();
     }).catch(function (e) {
       s.textContent = (e && e.message) || 'Не удалось разобрать звук.';

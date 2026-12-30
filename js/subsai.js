@@ -87,10 +87,10 @@
       tw.postMessage(Object.assign({}, msg, { id: id }), transfer || []);
     });
   }
-  async function getBuf(path, what) {
-    var r;
-    try { r = await fetch(path, { cache: 'no-store' }); } catch (e) { throw new Error('Нет компонента TinyASR (' + what + '). Скачайте его на вкладке «Компоненты».'); }
-    if (!r.ok) throw new Error('Нет компонента TinyASR (' + what + '). Скачайте его на вкладке «Компоненты».');
+  async function getBuf(path, what, comp) {
+    var r, msg = 'Нет компонента ' + (comp || 'TinyASR') + ' (' + what + '). Скачайте его на вкладке «Компоненты».';
+    try { r = await fetch(path, { cache: 'no-store' }); } catch (e) { throw new Error(msg); }
+    if (!r.ok) throw new Error(msg);
     return r.arrayBuffer();
   }
   async function startTiny(model) {
@@ -110,6 +110,64 @@
     w.onerror = function (e) { e.preventDefault(); twWaits.forEach(function (k) { k.rej(new Error('Не запустилось распознавание TinyASR' + (e && e.message ? ' (' + e.message + ')' : '') + '.')); }); twWaits.clear(); };
     try { await tcall({ type: 'init', wasm: wasm, vad: vad, model: buf }, [wasm, vad, buf]); } catch (err) { AV.stopTiny(); throw err; }
   }
+  /* ---------- определение языка и речи (tinylid + Silero VAD из компонента «Язык и речь») ---------- */
+  var lw = null, lwSeq = 0, lwWaits = new Map(), lwReady = null;
+  var LID_COMP = '«Язык и речь»';
+  AV.stopLid = function () { if (lw) { lw.terminate(); lw = null; } lwReady = null; lwWaits.forEach(function (k) { k.rej(new Error('abort')); }); lwWaits.clear(); };
+  function lcall(msg, transfer) {
+    return new Promise(function (res, rej) {
+      var id = ++lwSeq; lwWaits.set(id, { res: res, rej: rej });
+      lw.postMessage(Object.assign({}, msg, { id: id }), transfer || []);
+    });
+  }
+  function startLid() {
+    if (lwReady) return lwReady;
+    lwReady = (async function () {
+      if (typeof Worker === 'undefined') throw new Error('В этом браузере нет фоновых потоков.');
+      var relaxed = null;
+      try { relaxed = await getBuf('vendor/tinyasr/tinyasr-relaxed.wasm', 'движок', LID_COMP); if (!WebAssembly.validate(relaxed)) relaxed = null; } catch (e) { relaxed = null; }
+      var wasm = relaxed || await getBuf('vendor/tinyasr/tinyasr.wasm', 'движок', LID_COMP);
+      var vad = await getBuf('vendor/tinyasr/silero_vad.onnx.gz', 'детектор речи', LID_COMP);
+      var lid = await getBuf('vendor/tinyasr/tinylid.bin.gz', 'модель языка', LID_COMP);
+      var w = new Worker('js/tinyasr-worker.js'); lw = w;
+      w.onmessage = function (e) {
+        if (e.data.progress !== undefined) return;
+        var k = lwWaits.get(e.data.id); if (!k) return; lwWaits.delete(e.data.id); e.data.ok ? k.res(e.data) : k.rej(new Error(e.data.error));
+      };
+      w.onerror = function (e) { e.preventDefault(); lwWaits.forEach(function (k) { k.rej(new Error('Не запустилось определение речи' + (e && e.message ? ' (' + e.message + ')' : '') + '.')); }); lwWaits.clear(); };
+      await lcall({ type: 'lid-init', wasm: wasm, vad: vad, lid: lid }, [wasm, vad, lid]);
+    })();
+    lwReady.catch(function () { AV.stopLid(); });
+    return lwReady;
+  }
+  /* язык речи среди candidates ("ru,en,uk,tg"): {lang, p}; lang '' — речи нет */
+  AV.detectLang = async function (audio, cands) {
+    await startLid();
+    var a = audio.slice(0, TR * 60);
+    var r = await lcall({ type: 'lang', audio: a, cands: cands }, [a.buffer]);
+    return { lang: r.lang, p: r.p };
+  };
+  /* куски речи в видео по детектору Silero: [[с, по], …] в секундах ролика. Бросает ошибку, если компонента нет (вызывающий вернётся к поиску по громкости). */
+  AV.vadIntervals = async function (file, dur, start, end, opt) {
+    opt = opt || {};
+    var minSil = opt.minSilence == null ? 0.7 : opt.minSilence, signal = opt.signal;
+    if (end - start > MAX_SEC * 2) throw new Error('Ролик длиннее 40 минут: детектор речи не используется.');
+    await startLid();
+    var au = await AV.openAudio(file, dur, {});
+    if (!au || !au.open) throw new Error((au && au.reason) || 'В видео нет звука или его не удалось прочитать.');
+    var audio = await readMono(au, start, end, signal);
+    if (signal && signal.aborted) throw new Error('abort');
+    var WIN = Math.round(TR * 0.4), HOP = Math.round(TR * 0.2);
+    var r = await lcall({ type: 'speech', audio: audio, win: WIN, hop: HOP }, [audio.buffer]);
+    var f = r.flags, iv = [], i;
+    for (i = 0; i < f.length; i++) {
+      if (!f[i]) continue;
+      var s = start + i * HOP / TR, e = start + (i * HOP + WIN) / TR, last = iv[iv.length - 1];
+      if (last && s - last[1] < minSil) last[1] = Math.max(last[1], e); else iv.push([s, e]);
+    }
+    return iv.map(function (x) { return [Math.max(start, x[0]), Math.min(end, x[1])]; });
+  };
+
   /* слова с временем → подписи: новая строка на паузе, конце предложения, длине больше 42 знаков или длительности больше 4,5 с */
   function wordsToCaps(words, base) {
     var out = [], cur = null;
@@ -126,15 +184,29 @@
   }
   async function transcribeTiny(file, dur, start, end, opt) {
     var signal = opt.signal, prog = opt.onProgress || function () {};
-    var lang = opt.lang || 'ru', model = TINY_MODELS[lang];
-    if (!model) throw new Error('TinyASR понимает русский, английский, украинский и таджикский. Для другого языка выберите Whisper.');
+    var lang = opt.lang || '', model = lang && TINY_MODELS[lang];
+    if (lang && !model) throw new Error('TinyASR понимает русский, английский, украинский и таджикский. Для другого языка выберите Whisper.');
     if (end - start > MAX_SEC) throw new Error('Распознаю не больше 20 минут за раз. Выбери фрагмент короче (начало и конец у видео).');
-    if (signal) signal.addEventListener('abort', AV.stopTiny);
+    if (signal) signal.addEventListener('abort', function () { AV.stopTiny(); AV.stopLid(); });
     prog(0, 'Читаю звук…');
     var au = await AV.openAudio(file, dur, {});
     if (!au || !au.open) throw new Error((au && au.reason) || 'В видео нет звука или его не удалось прочитать.');
     var audio = await readMono(au, start, end, signal);
     if (signal && signal.aborted) throw new Error('abort');
+    if (!lang) {                                       // «Определить сам»: язык по первой минуте речи (компонент «Язык и речь»), без него русский
+      prog(0.02, 'Определяю язык…');
+      var why = '';
+      try {
+        var d = await AV.detectLang(audio, 'ru,en,uk,tg');
+        if (d.lang && TINY_MODELS[d.lang]) lang = d.lang; else why = 'речь не найдена';
+      } catch (err) {
+        if (signal && signal.aborted) throw new Error('abort');
+        why = (err && err.message) || 'ошибка';
+      } finally { AV.stopLid(); }
+      if (!lang) lang = 'ru';
+      model = TINY_MODELS[lang];
+      if (opt.onLang) opt.onLang(lang, why);
+    }
     prog(0.03, 'Загружаю модель TinyASR…');
     await startTiny(model);
     if (signal && signal.aborted) throw new Error('abort');

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-/* Воркер распознавания речи TinyASR (Telegram, GPL-3.0-or-later), WebAssembly на устройстве, один поток.
+/* Воркер распознавания речи TinyASR (Telegram, Apache-2.0), WebAssembly на устройстве, один поток.
    Компонент «TinyASR»: файлы лежат в vendor/tinyasr. Классический воркер: new Worker('js/tinyasr-worker.js').
    Сообщения: {type:'init', wasm, vad, model} → {ok}; {type:'run', audio: Float32Array 16 кГц, lang} → {ok, words:[{text,start,end}]}.
-   Работа с памятью и вызовы библиотеки повторяют демо-страницу проекта tinyasr (web/index.html). */
+   Работа с памятью и вызовы библиотеки повторяют демо-страницу проекта tinyasr (web/index.html).
+   Для определения языка и поиска речи (tinylid + Silero VAD) в том же файле: {type:'lid-init', wasm, vad, lid} → {ok};
+   {type:'lang', audio, cands} → {ok, lang, p}; {type:'speech', audio, win, hop} → {ok, flags: Uint8Array} (по одному байту на окно: есть ли в нём речь). */
 'use strict';
 let x = null, MEM = null, M = 0;
 const mem = () => new Uint8Array(MEM.buffer);
@@ -50,10 +52,49 @@ function run(audio, lang) {
   } finally { x.tinyasr_file_free(f); }
   return words;
 }
+/* ---------- определение языка и поиск речи (tinylid) ---------- */
+let L = 0;
+async function lidInit(m) {
+  const now = () => performance.now() / 1000;
+  x = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env: { now } }).exports;
+  MEM = x.memory;
+  const lid = new Uint8Array(await gunzip(m.lid)), vad = new Uint8Array(await gunzip(m.vad));
+  const a = x.tinylid_alloc(lid.length); mem().set(lid, a);
+  L = x.tinylid_load(a, lid.length); x.tinylid_dealloc(a, lid.length);
+  if (!L) throw new Error('Не удалось загрузить модель определения языка.');
+  const v = x.tinylid_alloc(vad.length); mem().set(vad, v);
+  const r = x.tinylid_set_vad(L, v, vad.length); x.tinylid_dealloc(v, vad.length);
+  if (r !== 0) throw new Error('Не удалось загрузить детектор речи.');
+}
+function lidLang(audio, cands) {
+  const n = Math.min(audio.length, 16000 * 60);
+  const ap = x.tinylid_alloc(n * 4), cb = new TextEncoder().encode(cands + '\0'), cp = x.tinylid_alloc(cb.length), lo = x.tinylid_alloc(32), po = x.tinylid_alloc(4);
+  try {
+    new Float32Array(MEM.buffer, ap, n).set(audio.subarray(0, n)); mem().set(cb, cp); mem()[lo] = 0;
+    const r = x.tinylid_detect(L, ap, n, cp, lo, 32, po);
+    return { lang: r === 1 ? str(lo) : '', p: r === 1 ? new Float32Array(MEM.buffer, po, 1)[0] : 0 };
+  } finally { x.tinylid_dealloc(ap, n * 4); x.tinylid_dealloc(cp, cb.length); x.tinylid_dealloc(lo, 32); x.tinylid_dealloc(po, 4); }
+}
+/* окна по win отсчётов с шагом hop: 1, если Silero нашёл в окне речь (сама библиотека отдаёт только склеенную речь без времени, поэтому ищем по окнам) */
+function lidSpeech(audio, win, hop) {
+  const flags = new Uint8Array(Math.max(0, Math.floor((audio.length - win) / hop) + 1));
+  const ap = x.tinylid_alloc(win * 4), op = x.tinylid_alloc(win * 4);
+  try {
+    for (let i = 0; i < flags.length; i++) {
+      new Float32Array(MEM.buffer, ap, win).set(audio.subarray(i * hop, i * hop + win));
+      flags[i] = Number(x.tinylid_speech(L, ap, win, op)) > 0 ? 1 : 0;
+      if (i % 200 === 0) self.postMessage({ progress: i / flags.length });
+    }
+  } finally { x.tinylid_dealloc(ap, win * 4); x.tinylid_dealloc(op, win * 4); }
+  return flags;
+}
 self.onmessage = async (ev) => {
   const m = ev.data;
   try {
     if (m.type === 'init') { await init(m); self.postMessage({ id: m.id, ok: true }); }
+    else if (m.type === 'lid-init') { await lidInit(m); self.postMessage({ id: m.id, ok: true }); }
+    else if (m.type === 'lang') { const r = lidLang(m.audio, m.cands); self.postMessage({ id: m.id, ok: true, lang: r.lang, p: r.p }); }
+    else if (m.type === 'speech') { const f = lidSpeech(m.audio, m.win, m.hop); self.postMessage({ id: m.id, ok: true, flags: f }, [f.buffer]); }
     else if (m.type === 'run') { self.postMessage({ id: m.id, ok: true, words: run(m.audio, m.lang) }); }
   } catch (err) { self.postMessage({ id: m.id, ok: false, error: String((err && err.message) || err) }); }
 };
