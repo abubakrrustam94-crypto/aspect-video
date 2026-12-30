@@ -740,6 +740,29 @@
       else { logError(err, 'субтитры (речь)'); toast('Не получилось: ' + ((err && err.message) || err), true); }
     } finally { AV.stopWhisper(); if (AV.stopTiny) AV.stopTiny(); if (AV.stopLid) AV.stopLid(); capAbort = null; lockOff(); showProgress(false); setBusy(false); }
   });
+  /* перевод подписей на устройстве */
+  $('#capTr').addEventListener('click', async function () {
+    var it = item(); if (!it || busy) { if (!it) toast('Сначала выберите видео.'); return; }
+    if (!it.caps.length) { toast('Сначала добавьте подписи: распознайте речь или загрузите файл.'); return; }
+    var texts = it.caps.map(function (c) { return c.text; }), from = $('#capTrFrom').value || AV.guessLang(texts), to = $('#capTrTo').value;
+    if (!from) { toast('Не удалось определить язык подписей, выбери его вручную.', true); return; }
+    if (from === to) { toast('Язык подписей уже тот, на который нужно перевести.'); return; }
+    if (!AV.translateKeys(from, to)) { toast('Такой пары нет. Есть: английский ↔ русский, английский → украинский, русский → украинский.', true); return; }
+    capAbort = new AbortController(); setBusy(true); showProgress(true); setProgress('Перевожу подписи', 0, 'Подготовка…'); lockOn();
+    try {
+      var out = await AV.translateTexts(texts, from, to, { signal: capAbort.signal, onProgress: function (f, t) { setProgress('Перевожу подписи', f, t); } });
+      it.caps.forEach(function (c, i) { if (out[i] !== c.text) { if (c.orig === undefined) c.orig = c.text; c.text = String(out[i]).slice(0, 200); } });
+      renderCaps(); draw(); toast('Переведено подписей: ' + it.caps.length + '. Проверь текст: перевод бывает неточным.');
+    } catch (err) {
+      if (err && err.message === 'abort') toast('Перевод остановлен.');
+      else { logError(err, 'перевод подписей'); toast('Не получилось: ' + ((err && err.message) || err), true); }
+    } finally { AV.stopTranslate(); capAbort = null; lockOff(); showProgress(false); setBusy(false); }
+  });
+  $('#capTrBack').addEventListener('click', function () {
+    var it = item(); if (!it) return;
+    var n = 0; it.caps.forEach(function (c) { if (c.orig !== undefined) { c.text = c.orig; delete c.orig; n++; } });
+    renderCaps(); draw(); toast(n ? 'Оригинал возвращён: ' + n : 'Переведённых подписей нет.');
+  });
   $('#infoCopy').addEventListener('click', function () {
     var it = item(); if (!it || !it.meta) return;
     var text = AV.metaText(it.meta);

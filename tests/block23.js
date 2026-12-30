@@ -1,4 +1,4 @@
-/* Тест v2.21.0: node tests/block23.js <папка-сайта> <папка-фикстур> <папка-результатов>
+/* Тест v2.22.0: node tests/block23.js <папка-сайта> <папка-фикстур> <папка-результатов>
    Компонент «Язык и речь»: автоопределение языка и детектор речи Silero. */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => {
 }).listen(8799, async () => {
   const b = await chromium.launch(process.env.AV_CHROME ? { executablePath: process.env.AV_CHROME } : process.env.AV_CHANNEL ? { channel: process.env.AV_CHANNEL } : {});
   const ctx = await b.newContext({ viewport: { width: 390, height: 900 }, locale: 'ru-RU' });
-  await ctx.addInitScript(() => { try { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.21.0'); } catch (e) { /* ничего */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.22.0'); } catch (e) { /* ничего */ } });
   const pg = await ctx.newPage(); const errs = [];
   pg.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   const tab = t => pg.click(`#settingsTabs [data-tab="${t}"]`);
@@ -22,7 +22,7 @@ const srv = http.createServer((q, r) => {
     await pg.setInputFiles('#fileInput', path.join(fx, 'speech.webm')); await pg.waitForSelector('#previewCard:not([hidden])', { timeout: 30000 }); await pg.waitForTimeout(1200);
     await tab('components'); await pg.waitForSelector('#compList .comp-card');
     const names = await pg.evaluate(() => Array.from(document.querySelectorAll('#compList .comp-card .comp-name, #compList .comp-card b')).map(b => b.textContent).filter(s => !/%$/.test(s)));
-    ok(names.length === 6 && /Язык и речь/.test(names[names.length - 1]), 'в списке компонентов шестой «Язык и речь»: ' + names.join(' | '));
+    ok(names.length === 9 && names.some(n => /Язык и речь/.test(n)), 'в списке есть «Язык и речь»: ' + names.join(' | '));
     // детектор речи: ролик speech.webm — речь 0–1,1 с и 1,6–7,1 с, дальше тишина
     const v = await pg.evaluate(async () => { const it = window.AVApp.Q()[0]; const t0 = performance.now(); const a = await AV.vadIntervals(it.file, it.dur, 0, it.dur, { minSilence: 0.7 }); const b = await AV.vadIntervals(it.file, it.dur, 0, it.dur, { minSilence: 0.3 }); AV.stopLid(); return { a, b, ms: Math.round(performance.now() - t0) }; });
     console.log('  ' + JSON.stringify(v));

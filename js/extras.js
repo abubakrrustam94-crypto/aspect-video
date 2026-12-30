@@ -263,6 +263,39 @@
       'vendor/tinyasr/silero_vad.onnx.gz': '4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13',
       'vendor/tinyasr/tinylid.bin.gz': '3c5a84e8ef21c8245f07a9fe1f3ea2c0bf1366b2a2db7ecc26668d491ecf8e79'
     }
+  }, {
+    id: 'tr-enru', icon: 'copy', bytes: 40500166, name: 'Перевод: английский → русский', size: '~39 МБ',
+    desc: 'Переводит подписи с английского на русский. Движок Bergamot и модели Firefox Translations (Mozilla, лицензия MPL-2.0), всё работает на устройстве. Движок общий для всех пар.',
+    files: ['vendor/translate/bergamot.mjs', 'vendor/translate/bergamot.wasm', 'vendor/translate/enru.model.bin', 'vendor/translate/enru.lex.bin', 'vendor/translate/enru.vocab.spm'],
+    sha: {
+      'vendor/translate/bergamot.mjs': '854c412a3aeb2bb1a829e95a6ce76e87efbc20ff58531b800e8f6f4e64696d2a',
+      'vendor/translate/bergamot.wasm': '68eda6d8db77adc1ea1bcd0c3efcf42254620f344b350a00179daa24a06b023a',
+      'vendor/translate/enru.model.bin': '184cb5cda528eeefc0f75f5d0035d787b71d74af135e3c5608d01ae02ecfb920',
+      'vendor/translate/enru.lex.bin': '4d91839726b960e70b6d05c53d0cffd16262832b1c0e1ea99d66f412dcc6a239',
+      'vendor/translate/enru.vocab.spm': '56ee63e14e8cb926c394242adc3ed7cc602644c3d33058cff2ce2959d52a6258'
+    }
+  }, {
+    id: 'tr-ruen', icon: 'copy', bytes: 42171450, name: 'Перевод: русский → английский', size: '~41 МБ',
+    desc: 'Переводит подписи с русского на английский. Движок Bergamot и модели Firefox Translations (Mozilla, лицензия MPL-2.0), всё работает на устройстве. Движок общий для всех пар.',
+    files: ['vendor/translate/bergamot.mjs', 'vendor/translate/bergamot.wasm', 'vendor/translate/ruen.model.bin', 'vendor/translate/ruen.lex.bin', 'vendor/translate/ruen.vocab.spm'],
+    sha: {
+      'vendor/translate/bergamot.mjs': '854c412a3aeb2bb1a829e95a6ce76e87efbc20ff58531b800e8f6f4e64696d2a',
+      'vendor/translate/bergamot.wasm': '68eda6d8db77adc1ea1bcd0c3efcf42254620f344b350a00179daa24a06b023a',
+      'vendor/translate/ruen.model.bin': 'aa0efa194b3dbd2da129ba0b8db8ef139126cb0914e57072f62061294746f1e2',
+      'vendor/translate/ruen.lex.bin': 'c944e753f298bbdf6506388de7257fb48cbd12c83e2807e2c284fc323771895b',
+      'vendor/translate/ruen.vocab.spm': 'de8af5f87e231ee4016cec4bb482e6b584cb1ca34dcb624fc7b8398f25bb35df'
+    }
+  }, {
+    id: 'tr-enuk', icon: 'copy', bytes: 40797612, name: 'Перевод: английский → украинский', size: '~39 МБ',
+    desc: 'Переводит подписи с английского на украинский. Вместе с «русский → английский» даёт и перевод с русского на украинский через английский. Движок Bergamot и модели Firefox Translations (Mozilla, лицензия MPL-2.0), всё работает на устройстве. Движок общий для всех пар.',
+    files: ['vendor/translate/bergamot.mjs', 'vendor/translate/bergamot.wasm', 'vendor/translate/enuk.model.bin', 'vendor/translate/enuk.lex.bin', 'vendor/translate/enuk.vocab.spm'],
+    sha: {
+      'vendor/translate/bergamot.mjs': '854c412a3aeb2bb1a829e95a6ce76e87efbc20ff58531b800e8f6f4e64696d2a',
+      'vendor/translate/bergamot.wasm': '68eda6d8db77adc1ea1bcd0c3efcf42254620f344b350a00179daa24a06b023a',
+      'vendor/translate/enuk.model.bin': 'ed8bb4a811e1c45a259e91052080d25e5c8b4e2df0e59cb1521c04a57855ef97',
+      'vendor/translate/enuk.lex.bin': 'dbfd4f8dc95da9c575164f7fc95ef00a2fb5f7d9f51b656559f99eeebdb57c87',
+      'vendor/translate/enuk.vocab.spm': '4dd6a91feff71e745395dcc0d52f885848ca0d843d5f70628ca51b3be1b70b45'
+    }
   }];
   var abs = function (p) { return new URL(p, location.href).href; };
   /* Компоненты лежат в файловой системе сайта (OPFS, папка aspect-video-components), а не в кэше сайта: их не сносит обновление версии.

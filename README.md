@@ -32,6 +32,10 @@
 
 Движок и модели TinyASR (Telegram, https://github.com/dkaraush/tinyasr) распространяются по лицензии **Apache-2.0**, текст в `vendor/tinyasr/LICENSE`; детектор речи Silero VAD, который идёт вместе с ними, под MIT. Файлы моделей большие и в архив обновления не входят: после распаковки запустите `sh tools/get-tinyasr.sh` (скачает их из репозитория TinyASR и проверит SHA-256; битые файлы скачает заново), затем закоммитьте `vendor/tinyasr`. Из сайта они ставятся на вкладке «Компоненты»: русский/английский/украинский, таджикский и «Язык и речь» (определение языка и точный поиск речи для «Вырезать паузы», около 7,6 МБ).
 
+## Перевод подписей
+
+Движок Bergamot (Mozilla, https://github.com/browsermt/bergamot-translator, сборка из npm-пакета `@anylang/bergamot-wasm`) и модели Firefox Translations (en→ru, ru→en, en→uk) распространяются по лицензии **MPL-2.0**. Движок лежит в `vendor/translate/bergamot.mjs` и `bergamot.wasm`, текст лицензии в `vendor/translate/LICENSE`. Модели (около 35 МБ каждая) в архив обновления не входят: после распаковки запустите `sh tools/get-translate.sh` (скачает их из npm-пакетов `@langle/mt-*`, склеит части и проверит SHA-256), затем закоммитьте `vendor/translate`. Из сайта они ставятся на вкладке «Компоненты».
+
 ## Лицензия
 
 Код сайта распространяется по лицензии **GNU GPL версии 3 или новее** (GPL-3.0-or-later), полный текст в файле `LICENSE`. Это выбор автора: все сторонние части ниже совместимы с GPL-3.0. Исходный код открыт: https://github.com/abubakrrustam94-crypto/aspect-video
@@ -42,6 +46,7 @@
 |---|---|---|
 | TinyASR (движок, модели распознавания и языка) | `vendor/tinyasr/` | Apache-2.0 (`vendor/tinyasr/LICENSE`) |
 | Silero VAD | `vendor/tinyasr/silero_vad.onnx.gz` | MIT |
+| Bergamot (движок перевода) и модели Firefox Translations | `vendor/translate/` | MPL-2.0 (`vendor/translate/LICENSE`) |
 | mp4-muxer, webm-muxer | `vendor/` | MIT |
 | gifenc | `vendor/gifenc.js` | MIT |
 | mp4box.js | `vendor/mp4box/` | BSD (`vendor/mp4box/LICENSE`) |

@@ -168,6 +168,70 @@
     return iv.map(function (x) { return [Math.max(start, x[0]), Math.min(end, x[1])]; });
   };
 
+  /* ---------- перевод подписей (Bergamot + модели Firefox Translations, компоненты «Перевод …») ---------- */
+  var TR_MODELS = { 'en>ru': ['enru'], 'ru>en': ['ruen'], 'en>uk': ['enuk'], 'ru>uk': ['ruen', 'enuk'] };      // ru>uk идёт через английский
+  var TR_NAMES = { enru: 'Перевод: английский → русский', ruen: 'Перевод: русский → английский', enuk: 'Перевод: английский → украинский' };
+  var trw = null, trSeq = 0, trWaits = new Map(), trReady = null, trLoaded = {};
+  AV.stopTranslate = function () { if (trw) { trw.terminate(); trw = null; } trReady = null; trLoaded = {}; trWaits.forEach(function (k) { k.rej(new Error('abort')); }); trWaits.clear(); };
+  function trcall(msg, transfer) {
+    return new Promise(function (res, rej) {
+      var id = ++trSeq; trWaits.set(id, { res: res, rej: rej });
+      trw.postMessage(Object.assign({}, msg, { id: id }), transfer || []);
+    });
+  }
+  AV.translateKeys = function (from, to) { return TR_MODELS[from + '>' + to] || null; };
+  /* язык подписей по буквам: украинские і, ї, є, ґ; иначе кириллица — русский, латиница — английский; '' если непонятно */
+  AV.guessLang = function (texts) {
+    var s = texts.join(' '), cyr = (s.match(/[А-Яа-яЁёІіЇїЄєҐґ]/g) || []).length, lat = (s.match(/[A-Za-z]/g) || []).length;
+    if (cyr + lat < 3) return '';
+    if (lat > cyr) return 'en';
+    return (s.match(/[ІіЇїЄєҐґ]/g) || []).length ? 'uk' : 'ru';
+  };
+  function startTranslate() {
+    if (trReady) return trReady;
+    trReady = (async function () {
+      if (typeof Worker === 'undefined') throw new Error('В этом браузере нет фоновых потоков.');
+      var wasm = await getBuf('vendor/translate/bergamot.wasm', 'движок перевода', '«Перевод»');
+      trw = new Worker('js/translate-worker.js', { type: 'module' });
+      trw.onmessage = function (e) { var k = trWaits.get(e.data.id); if (!k) return; trWaits.delete(e.data.id); e.data.ok ? k.res(e.data) : k.rej(new Error(e.data.error)); };
+      trw.onerror = function (e) { e.preventDefault(); trWaits.forEach(function (k) { k.rej(new Error('Не запустился перевод' + (e && e.message ? ' (' + e.message + ')' : '') + '.')); }); trWaits.clear(); };
+      await trcall({ type: 'init', wasm: wasm }, [wasm]);
+    })();
+    trReady.catch(function () { AV.stopTranslate(); });
+    return trReady;
+  }
+  async function loadTrModel(key) {
+    if (trLoaded[key]) return;
+    var c = '«' + TR_NAMES[key] + '»';
+    var model = await getBuf('vendor/translate/' + key + '.model.bin', 'модель', c);
+    var lex = await getBuf('vendor/translate/' + key + '.lex.bin', 'словарь слов', c);
+    var vocab = await getBuf('vendor/translate/' + key + '.vocab.spm', 'словарь', c);
+    await trcall({ type: 'load', key: key, model: model, lex: lex, vocab: vocab }, [model, lex, vocab]);
+    trLoaded[key] = true;
+  }
+  /* переводит список строк с языка from на to (ru, en, uk); пустые строки остаются пустыми */
+  AV.translateTexts = async function (texts, from, to, opt) {
+    opt = opt || {};
+    var keys = AV.translateKeys(from, to), signal = opt.signal, prog = opt.onProgress || function () {};
+    if (!keys) throw new Error('Такой пары языков нет. Есть: английский ↔ русский, английский → украинский, русский → украинский.');
+    if (signal) signal.addEventListener('abort', AV.stopTranslate);
+    prog(0, 'Загружаю движок перевода…');
+    await startTranslate();
+    for (var i = 0; i < keys.length; i++) { prog(0.02 + 0.06 * i, 'Загружаю модель…'); await loadTrModel(keys[i]); if (signal && signal.aborted) throw new Error('abort'); }
+    var out = texts.slice(), idx = [];
+    texts.forEach(function (t, j) { if (/\S/.test(t)) idx.push(j); });
+    var BATCH = 12, done = 0;
+    for (var o = 0; o < idx.length; o += BATCH) {
+      if (signal && signal.aborted) throw new Error('abort');
+      var part = idx.slice(o, o + BATCH);
+      var r = await trcall({ type: 'translate', keys: keys, texts: part.map(function (j) { return texts[j]; }) });
+      part.forEach(function (j, n) { out[j] = r.out[n]; });
+      done += part.length; prog(0.1 + 0.9 * done / idx.length, 'Перевожу: ' + done + ' из ' + idx.length);
+    }
+    prog(1, 'Готово');
+    return out;
+  };
+
   /* слова с временем → подписи: новая строка на паузе, конце предложения, длине больше 42 знаков или длительности больше 4,5 с */
   function wordsToCaps(words, base) {
     var out = [], cur = null;
