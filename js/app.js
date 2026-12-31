@@ -874,7 +874,7 @@
   var benchRec = null;
   function benchAdvice(b, it, grp, dur) {
     var btn = $('#benchApply'), note = $('#benchRec'); benchRec = null;
-    if (S.format === 'gif') { btn.hidden = true; note.textContent = ''; return; }
+    if (S.format === 'gif' || S.format === 'mp3') { btn.hidden = true; note.textContent = ''; return; }
     var budget = Math.max(90, dur * 2), shorts = [2160, 1440, 1080, 720, 480], fpss = [120, 60, 30, 24], best = null, src = Math.min(it.vw, it.vh), cap = S.short || src;
     shorts.forEach(function (sh) {
       if (sh > cap) return;
@@ -1069,15 +1069,26 @@
   }
   $('#musicPick').addEventListener('click', function () { $('#musicFile').value = ''; $('#musicFile').click(); });
   $('#musicClear').addEventListener('click', function () { music = null; musicUI(); updateEstimate(); });
+  var LIB = { calm: 'Спокойная', upbeat: 'Бодрая', lofi: 'Лоу-фай', epic: 'Эпичная', happy: 'Весёлая', mystery: 'Таинственная' };
+  $('#musicLib').addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-lib]'); if (!b || busy) return;
+    try {
+      var r = await fetch('vendor/music/' + b.dataset.lib + '.mp3'); if (!r.ok) throw new Error('HTTP ' + r.status);
+      await loadMusic(await r.arrayBuffer(), LIB[b.dataset.lib] || b.dataset.lib);
+    } catch (e2) { toast('Дорожка не загрузилась. Скачайте компонент «Звуки и музыка» на вкладке «Компоненты» или подключитесь к сети.', true); logError(e2, 'музыка'); }
+  });
   $('#musicFile').addEventListener('change', async function () {
     var f = this.files && this.files[0]; if (!f || busy) return;
     if (f.size > MUSIC_MAX_MB * 1048576) { toast('Файл музыки больше ' + MUSIC_MAX_MB + ' МБ.', true); return; }
+    await loadMusic(await f.arrayBuffer(), f.name);
+  });
+  async function loadMusic(bytes, title) {
     $('#musicStatus').textContent = 'Читаю музыку…';
-    var ac = null;
+    var ac = null, f = { name: title };
     try {
       var AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw new Error('Браузер не умеет читать звук.');
       ac = new AC({ sampleRate: 48000 });
-      var buf = await ac.decodeAudioData(await f.arrayBuffer());
+      var buf = await ac.decodeAudioData(bytes);
       if (buf.sampleRate !== 48000) throw new Error('Не удалось привести звук к 48 кГц.');
       var n = Math.min(buf.length, Math.round(MUSIC_MAX_SEC * 48000)), l = buf.getChannelData(0).slice(0, n), r = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice(0, n);
       music = { name: f.name, l: l, r: r, dur: n / 48000, cut: buf.length > n };
@@ -1085,7 +1096,7 @@
     } catch (e) { toast('Не удалось прочитать этот звуковой файл. Прежняя музыка осталась.', true); logError(e, 'музыка'); }
     finally { if (ac) { try { ac.close(); } catch (e2) { /* ничего */ } } }
     musicUI(); updateEstimate();
-  });
+  }
 
   /* ---------- наклейки ---------- */
   function marksChanged() { drawSoon(); }
@@ -1439,7 +1450,8 @@
     var n = $('#fmtNote'); if (!n) return;
     var t = { mp4: 'Работает почти везде: телефоны, соцсети, мессенджеры. Звук AAC.',
       webm: 'Для сайтов и Android. Звук Opus. Старые iPhone могут не открыть.',
-      gif: 'Без звука. Не больше 480 пикселей по короткой стороне и 15 кадров/с, до 60 секунд. Файл получается большим.' }[S.format] || '';
+      gif: 'Без звука. Не больше 480 пикселей по короткой стороне и 15 кадров/с, до 60 секунд. Файл получается большим.',
+      mp3: 'Только звук, без картинки: 160 кбит/с, стерео. Учитываются обрезка, скорость, громкость, шумоподавление, музыка и голос. Картинка, подписи и наклейки не нужны.' }[S.format] || '';
     if (FS && FS[S.format] === false) t = 'Этот формат не поддерживается в вашем браузере. Выберите другой.';
     n.textContent = t;
     $$('#fmtCard [data-group="format"] [data-val]').forEach(function (b) { b.setAttribute('aria-disabled', FS && FS[b.dataset.val] === false ? 'true' : 'false'); });
@@ -1485,9 +1497,10 @@
     var it = item(), n = $('#estNote'), w = $('#memWarn'); if (!n) return;
     if (!it) { n.textContent = ''; w.hidden = true; return; }
     var o = outSize(it), grp = S.concat && Q.length > 1 ? Q : [it], dur = groupDur(grp), fps = outFps(dur);
-    var est = S.format === 'gif' ? dur * fps * o.w * o.h * 0.3 : (bitrateFor(o, fps, dur) + (S.mute || S.format === 'gif' ? 0 : 128000)) * dur / 8;
-    n.textContent = 'Результат ' + o.w + '×' + o.h + ', ' + fps + ' кадров/с, ~' + fmtBytes(est) + ' (' + fmtTime(dur) + (grp.length > 1 ? ', склейка из ' + grp.length : '') + ').';
+    var est = S.format === 'mp3' ? 160000 * dur / 8 : S.format === 'gif' ? dur * fps * o.w * o.h * 0.3 : (bitrateFor(o, fps, dur) + (S.mute || S.format === 'gif' ? 0 : 128000)) * dur / 8;
+    n.textContent = S.format === 'mp3' ? 'Результат: только звук, ~' + fmtBytes(est) + ' (' + fmtTime(dur) + (grp.length > 1 ? ', склейка из ' + grp.length : '') + ').' : 'Результат ' + o.w + '×' + o.h + ', ' + fps + ' кадров/с, ~' + fmtBytes(est) + ' (' + fmtTime(dur) + (grp.length > 1 ? ', склейка из ' + grp.length : '') + ').';
     var warn = '';
+    if (S.format === 'mp3') { w.hidden = true; $('#fitNote') && ($('#fitNote').textContent = ''); benchHint(); return; }
     if (S.target && S.format !== 'gif' && bitrateFor(o, fps, dur) / (o.w * o.h * fps) < 0.03) warn = 'Для лимита ' + S.target + ' МБ это видео слишком длинное: качество будет низким. Уменьшите размер кадра, обрежьте видео или выберите больший лимит.';
     else if (S.format !== 'gif' && it.meta && it.meta.v && it.meta.v.fps > 0 && fps > it.meta.v.fps * 1.2 && !S.smooth) warn = 'В исходном видео около ' + Math.round(it.meta.v.fps) + ' кадров/с. ' + fps + ' кадров/с не добавят плавности: кадры повторятся, а файл станет больше. Лучше выбрать ' + (it.meta.v.fps > 45 ? '60' : it.meta.v.fps > 27 ? '30' : '24') + '.';
     else if (S.format === 'gif' && dur * fps > 900) warn = 'Для GIF слишком длинно: не больше 90 секунд. Сократите фрагмент или ускорьте видео.';
@@ -1557,6 +1570,33 @@
   }
 
   /* group — одно видео или несколько (склейка) */
+  /* Короткие звуки (переходы, наклейки): лежат в vendor/sounds/, декодируются один раз в моно 48 кГц */
+  var sfxCache = {};
+  async function sfxBuf(name) {
+    if (sfxCache[name]) return sfxCache[name];
+    var r = await fetch('vendor/sounds/' + name + '.mp3'); if (!r.ok) throw new Error('HTTP ' + r.status);
+    var AC = window.AudioContext || window.webkitAudioContext, ac = new AC({ sampleRate: 48000 }), mono;
+    try {
+      var b = await ac.decodeAudioData(await r.arrayBuffer()), l = b.getChannelData(0), rr = b.numberOfChannels > 1 ? b.getChannelData(1) : l;
+      mono = new Float32Array(b.length); for (var i = 0; i < mono.length; i++) mono[i] = (l[i] + rr[i]) / 2;
+    } finally { try { ac.close(); } catch (e) { /* ничего */ } }
+    return (sfxCache[name] = mono);
+  }
+  var TRANS_SFX = { dip: 'whoosh', flash: 'shutter', wipe: 'swish', slide: 'whoosh' };
+  async function sfxFor(group, fmt) {
+    var wantT = S.sfxTrans && group.length > 1 && S.transition !== 'none' && fmt !== 'mp3', wantM = S.sfxMarks, out = { sfx: null, warn: '' };
+    if (!wantT && !wantM) return out;
+    try {
+      var sf = {};
+      if (wantT) sf.trans = { buf: await sfxBuf(TRANS_SFX[S.transition] || 'whoosh'), vol: 0.7, lead: 0.15 };
+      if (wantM) {
+        var pop = await sfxBuf('pop'); sf.marks = [];
+        group.forEach(function (g) { (g.marks || []).forEach(function (m) { if (m.type !== 'blur' && m.type !== 'mosaic') sf.marks.push({ file: g.file, t: m.start, buf: pop, vol: 0.6 }); }); });
+      }
+      out.sfx = sf;
+    } catch (e) { out.warn = 'Звуки переходов и наклеек не добавлены: нужен компонент «Звуки и музыка» или сеть.'; logError(e, 'звуки'); }
+    return out;
+  }
   async function exportGroup(group, title, clip) {
     var i, it;
     for (i = 0; i < group.length; i++) {
@@ -1588,8 +1628,8 @@
       tOff: clip ? outAt(group[0], clip.start) - outAt(group[0], group[0].start) : 0,
       /* для записи в реальном времени (только один цельный отрезок) */
       video: video, file: group[0].file, start: segs[0].start, end: segs[0].end, r: segs[0].r,
-      trans: !clip && group.length > 1 && S.transition !== 'none' && S.format !== 'gif' ? { type: S.transition, dur: S.transDur } : null,
-      pip: pip && fmt !== 'gif' ? pipLive() : null,
+      trans: !clip && group.length > 1 && S.transition !== 'none' && S.format !== 'gif' && S.format !== 'mp3' ? { type: S.transition, dur: S.transDur } : null,
+      pip: pip && fmt !== 'gif' && fmt !== 'mp3' ? pipLive() : null,
       voice: !clip && voice && voice.itemId === group[0].id && fmt !== 'gif' ? { l: voice.l, r: voice.r, start: voice.start, vol: S.voiceVol / 100, duck: S.voiceDuck } : null,
       cover: !clip && fmt === 'mp4' && cover && cover.itemId === group[0].id ? cover.u8 : null,
       coverFirst: !clip && cover && cover.itemId === group[0].id && S.coverFirst && cover.img ? cover.img : null,
@@ -1601,14 +1641,17 @@
     try {
       var ftx = []; group.forEach(function (g) { (g.caps || []).forEach(function (c) { ftx.push(c.text); }); (g.marks || []).forEach(function (m) { if (m.emo) ftx.push(m.emo); }); });
       if (!clip && AV.ensureFonts) await AV.ensureFonts(ftx, S.capFont);      // шрифты и эмодзи должны быть готовы до первого кадра
+      var sfxWarn = '';
+      if (!clip && fmt !== 'gif') { var sx = await sfxFor(group, fmt); if (sx.sfx) common.sfx = sx.sfx; sfxWarn = sx.warn; }
       if (fmt === 'mp4' && !AV.canWebCodecs()) throw new Error('NO_H264');
       if (fmt === 'webm' && typeof VideoEncoder === 'undefined') throw new Error('NO_VP9');
       res = await AV.exportMedia(common);
+      if (sfxWarn) (res.warnings = res.warnings || []).push(sfxWarn);
     } catch (err) {
       if (err && err.aborted) throw err;
       if (err && /Не хватает места/.test(err.message)) throw err;
       if (err && err.message === 'NO_VP9') throw new Error('Этот браузер не умеет кодировать WebM. Выберите MP4.');
-      if (fmt === 'gif' || fmt === 'webm') throw err;
+      if (fmt === 'gif' || fmt === 'webm' || fmt === 'mp3') throw err;
       if (!err || err.message !== 'NO_H264') logError(err, 'WebCodecs');
       if (abort.signal.aborted) throw err;
       if (segs.some(function (sg) { return sg.rev; })) throw new Error('Реверс работает только в быстром режиме, а он недоступен в этом браузере.');
@@ -1738,13 +1781,14 @@
     results.unshift(r); zipBtn();
     var list = $('#resultList'); list.replaceChildren();
     results.forEach(function (x, i) {
-      var card = el('article', 'res-card' + (i === 0 ? ' fresh' : '')), isGif = x.ext === 'gif';
+      var card = el('article', 'res-card' + (i === 0 ? ' fresh' : '')), isGif = x.ext === 'gif', isAud = x.ext === 'mp3';
       var th = el('div', 'res-thumb'); th.style.aspectRatio = x.o.w + ' / ' + x.o.h;
       var media;
-      if (isGif) { media = el('img'); media.alt = 'Готовая GIF-анимация'; media.src = x.url; }
+      if (isAud) { th.style.aspectRatio = ''; media = el('audio'); media.controls = true; media.preload = 'metadata'; media.src = x.url; media.setAttribute('aria-label', 'Прослушать: ' + x.name); media.style.width = '100%'; }
+      else if (isGif) { media = el('img'); media.alt = 'Готовая GIF-анимация'; media.src = x.url; }
       else { media = el('video'); media.muted = true; media.playsInline = true; media.preload = 'metadata'; media.src = x.url + '#t=0.1'; media.setAttribute('aria-label', 'Предпросмотр: ' + x.name); }
       th.appendChild(media);
-      if (!isGif) {
+      if (!isGif && !isAud) {
         var pl = el('button', 'res-play'); pl.type = 'button'; pl.setAttribute('aria-label', 'Смотреть: ' + x.name);
         pl.appendChild(svgIcon('play'));
         pl.addEventListener('click', function () {
@@ -1756,7 +1800,7 @@
       }
       var info = el('div', 'res-info');
       var chips = el('div', 'res-chips');
-      [(x.ext || 'mp4').toUpperCase(), x.o.w + '×' + x.o.h, fmtBytes(x.blob.size)].forEach(function (t) { chips.appendChild(el('span', 'res-chip', t)); });
+      [(x.ext || 'mp4').toUpperCase(), isAud ? 'только звук' : x.o.w + '×' + x.o.h, fmtBytes(x.blob.size)].forEach(function (t) { chips.appendChild(el('span', 'res-chip', t)); });
       info.append(el('b', '', x.name), chips);
       if (i === 0) info.prepend(el('span', 'res-badge', 'Готово'));
       var extra = (x.saved ? 'Сохранено в папку' : '') + (x.streamed ? (x.saved ? ' · ' : '') + 'Записано на диск' : '');

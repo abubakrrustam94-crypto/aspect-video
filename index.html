@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="av-version" content="2.25.0">
+<meta name="av-version" content="2.26.0">
 <meta name="theme-color" content="#0f0f14">
 <meta name="description" content="Меняет формат видео без обрезки: Reels, Shorts, пост 4:5, YouTube. Всё работает в браузере, видео никуда не загружается.">
 <title>Aspect Studio Video</title>
@@ -348,6 +348,7 @@
             <button type="button" data-val="wipe">Шторка</button>
             <button type="button" data-val="slide">Сдвиг</button>
           </div>
+          <label class="switch"><input type="checkbox" data-key="sfxTrans"><span class="track"></span><span>Звук на переходах</span></label>
           <div><span class="field-label">Длина перехода</span><div class="range-row"><input type="range" data-key="transDur" min="0.2" max="2" step="0.1" aria-label="Длина перехода"><output data-out="transDur" data-unit=" с"></output></div></div>
         </div>
       </section>
@@ -359,6 +360,15 @@
           <button type="button" class="btn btn-tonal btn-sm" id="musicPick">Выбрать музыку</button>
           <button type="button" class="btn btn-outlined btn-sm" id="musicClear" hidden>Убрать музыку</button>
           <input type="file" id="musicFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" hidden>
+        </div>
+        <span class="field-label" style="margin-top:12px">Или готовая дорожка (сделана для сайта, без чужих прав)</span>
+        <div class="seg" id="musicLib" role="group" aria-label="Готовая музыка">
+          <button type="button" data-lib="calm">Спокойная</button>
+          <button type="button" data-lib="upbeat">Бодрая</button>
+          <button type="button" data-lib="lofi">Лоу-фай</button>
+          <button type="button" data-lib="epic">Эпичная</button>
+          <button type="button" data-lib="happy">Весёлая</button>
+          <button type="button" data-lib="mystery">Таинственная</button>
         </div>
         <p class="note" id="musicStatus" aria-live="polite">Музыка не выбрана.</p>
         <div class="stack" id="musicOpts" hidden>
@@ -481,6 +491,7 @@
           <button type="button" class="btn btn-tonal btn-sm" id="markBlur">Размыть область</button>
           <button type="button" class="btn btn-tonal btn-sm" id="markMosaic">Мозаика</button>
         </div>
+        <label class="switch" style="margin-top:12px"><input type="checkbox" data-key="sfxMarks"><span class="track"></span><span>Звук «поп» при появлении наклейки</span></label>
         <div class="sc-list" id="markList" role="list"></div>
       </section>
 
@@ -778,6 +789,7 @@
           <button type="button" data-val="mp4">MP4</button>
           <button type="button" data-val="webm">WebM</button>
           <button type="button" data-val="gif">GIF</button>
+          <button type="button" data-val="mp3">MP3</button>
         </div>
         <p class="note" id="fmtNote"></p>
         <div id="codecRow" style="margin-top:12px">

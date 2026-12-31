@@ -357,6 +357,30 @@
     sha: {
       'vendor/fonts/noto-color-emoji-emoji-400-normal.woff2': '138d4015116a588597948a5e78764c70c5505261b63623f5e90231652e53595b'
     }
+  }, {
+    id: 'mp3', icon: 'activity', bytes: 156043, name: 'Звук в MP3', size: '~0.15 МБ',
+    desc: 'Нужен для формата MP3 («Только звук»). Кодировщик lamejs (лицензия LGPL-3.0). Работает на устройстве.',
+    files: ['vendor/lamejs/lame.min.js'],
+    sha: {
+      'vendor/lamejs/lame.min.js': '15d285e2587b3bdbfd18a68de6ce07cc074f7480a82c3815da2dc1c348ec6df4'
+    }
+  }, {
+    id: 'sounds', icon: 'activity', bytes: 2765775, name: 'Звуки и музыка', size: '~2.6 МБ',
+    desc: 'Шесть готовых музыкальных дорожек и пять звуков (переход, наклейка). Сделаны для сайта, без чужих прав (CC0). Подгружаются, когда нужны; компонент нужен для работы без сети.',
+    files: ['vendor/music/calm.mp3', 'vendor/music/epic.mp3', 'vendor/music/happy.mp3', 'vendor/music/lofi.mp3', 'vendor/music/mystery.mp3', 'vendor/music/upbeat.mp3', 'vendor/sounds/ding.mp3', 'vendor/sounds/pop.mp3', 'vendor/sounds/shutter.mp3', 'vendor/sounds/swish.mp3', 'vendor/sounds/whoosh.mp3'],
+    sha: {
+      'vendor/music/calm.mp3': 'cc99f6fd5eed9fbc607350b2c9511aa5356f1dea6780967037eec9753ed8886b',
+      'vendor/music/epic.mp3': 'b66d598f692f6b806af181a865ef19325770ca6aaf2c8bd04ae816bb62c33cd1',
+      'vendor/music/happy.mp3': '0b820600d0d1fe879ff2bafe5713bac41b0e6a01290eb83bf3dee29406114cb6',
+      'vendor/music/lofi.mp3': '7139ebf1079ec7c56087ee7a677448dcd59df3768c530022231f231f4dd08305',
+      'vendor/music/mystery.mp3': '2e695ff36440c8b45cc4998d0f8474cef55477ba93e93e1e899028370a3e7732',
+      'vendor/music/upbeat.mp3': '886e73d3dbb60db0ce3aae9cf06b50d46ea9509ad0a7ddd489513fbba3327b93',
+      'vendor/sounds/ding.mp3': '1058343c3652881dd685d5eee5ec34120f04dcf2095d614fad4998c1e0ea5212',
+      'vendor/sounds/pop.mp3': 'cbc0caee4973db9ad5651c0af341f7823f7a5588b28531e64fb2401a695fa0b8',
+      'vendor/sounds/shutter.mp3': '885a21eeac0879783a39cca569aabd6a227eeaac7d418edd2753e88095e41bcd',
+      'vendor/sounds/swish.mp3': '82ae56eefe73f52f3cf1c21d52501ccb3186ed8807a984991e84baf6945b4f0e',
+      'vendor/sounds/whoosh.mp3': '86415d58e4f020734e7152c1f712899db8a192bc3207cec0af4ff35563ab5142'
+    }
   }];
   var abs = function (p) { return new URL(p, location.href).href; };
   /* Компоненты лежат в файловой системе сайта (OPFS, папка aspect-video-components), а не в кэше сайта: их не сносит обновление версии.

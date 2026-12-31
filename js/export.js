@@ -18,10 +18,43 @@
   AV.canGif = function () { return !!(window.gifenc && window.gifenc.GIFEncoder); };
   /* Какие форматы реально доступны в этом браузере */
   AV.formatSupport = async function () {
-    var res = { mp4: false, webm: false, gif: AV.canGif() };
+    var res = { mp4: false, webm: false, gif: AV.canGif(), mp3: true };
     res.mp4 = AV.canWebCodecs() && !!(await pickVideoConfig(1280, 720, 30, 4e6, 'mp4'));
     if (typeof VideoEncoder !== 'undefined' && typeof window.WebMMuxer !== 'undefined') res.webm = !!(await pickVideoConfig(1280, 720, 30, 4e6, 'webm'));
     return res;
+  };
+  /* MP3: кодировщик lamejs (LGPL-3.0), грузится при первом сохранении в MP3 */
+  var lamePromise = null;
+  AV.loadLame = function () {
+    if (window.lamejs && window.lamejs.Mp3Encoder) return Promise.resolve(window.lamejs);
+    if (!lamePromise) lamePromise = new Promise(function (res, rej) {
+      var sc = document.createElement('script'); sc.src = 'vendor/lamejs/lame.min.js';
+      sc.onload = function () {
+        try { if (!window.lamejs || !window.lamejs.Mp3Encoder) window.lamejs = window.lamejs && typeof window.lamejs === 'function' ? window.lamejs() : window.lamejs; } catch (e) { /* ниже проверим */ }
+        window.lamejs && window.lamejs.Mp3Encoder ? res(window.lamejs) : rej(new Error('Кодировщик MP3 не запустился.'));
+      };
+      sc.onerror = function () { lamePromise = null; rej(new Error('Нет компонента «Звук в MP3». Скачайте его на вкладке «Компоненты» или подключитесь к сети.')); };
+      document.head.appendChild(sc);
+    });
+    return lamePromise;
+  };
+  /* Кодировщик с тем же интерфейсом, что у AudioEncoder: encode(AudioData), encodeQueueSize. Результат: finish() → Blob */
+  AV.makeMp3Encoder = async function (kbps) {
+    var lj = await AV.loadLame(), enc = new lj.Mp3Encoder(2, 48000, kbps || 160), parts = [];
+    function i16(f) { var o = new Int16Array(f.length); for (var i = 0; i < f.length; i++) { var v = f[i] < -1 ? -1 : f[i] > 1 ? 1 : f[i]; o[i] = v < 0 ? v * 32768 : v * 32767; } return o; }
+    return {
+      encodeQueueSize: 0,
+      encode: function (ad) {
+        var n = ad.numberOfFrames, L = new Float32Array(n), R = new Float32Array(n);
+        ad.copyTo(L, { planeIndex: 0, format: 'f32-planar' }); ad.copyTo(R, { planeIndex: 1, format: 'f32-planar' });
+        var l = i16(L), r = i16(R);
+        for (var p = 0; p < n; p += 1152 * 8) {
+          var buf = enc.encodeBuffer(l.subarray(p, p + 1152 * 8), r.subarray(p, p + 1152 * 8));
+          if (buf.length) parts.push(new Uint8Array(buf));
+        }
+      },
+      finish: function () { var tail = enc.flush(); if (tail.length) parts.push(new Uint8Array(tail)); return new Blob(parts, { type: 'audio/mpeg' }); }
+    };
   };
   AV.hasOpfs = function () {
     return !!(navigator.storage && navigator.storage.getDirectory && typeof FileSystemFileHandle !== 'undefined' &&
@@ -141,9 +174,11 @@
 
   var ACFG = {
     mp4: { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 },
-    webm: { codec: 'opus', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 }
+    webm: { codec: 'opus', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 },
+    mp3: { codec: 'mp3', sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 }
   };
   AV.audioSupport = async function (fmt) {
+    if (fmt === 'mp3') return true;                    // MP3 кодирует lamejs, не браузер
     if (typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return false;
     try { var r = await AudioEncoder.isConfigSupported(ACFG[fmt || 'mp4']); return !!(r && r.supported); } catch (e) { return false; }
   };
@@ -272,15 +307,16 @@
     }
 
     var kind = fmt === 'mp4' && (o.codec === 'hevc' || o.codec === 'av1') ? o.codec : 'h264', vcfg = null;
-    if (kind !== 'h264') {
+    if (fmt === 'mp3') kind = 'none';
+    if (kind !== 'h264' && kind !== 'none') {
       vcfg = await pickVideoConfig(W, H, fps, o.bitrate, fmt, kind);
       if (!vcfg) {
         warnings.push((kind === 'hevc' ? 'H.265' : 'AV1') + ' на этом устройстве не включился (кадр ' + W + '×' + H + ', ' + fps + ' кадров/с). Видео сжато обычным H.264.');
         kind = 'h264'; o.bitrate = o.bitrateAvc || o.bitrate;
       } else engines[kind === 'hevc' ? 'h265' : 'av1'] = 1;
     }
-    if (!vcfg) vcfg = await pickVideoConfig(W, H, fps, o.bitrate, fmt, 'h264');
-    if (!vcfg) throw new Error(fmt === 'webm' ? 'NO_VP9' : 'NO_H264');
+    if (!vcfg && fmt !== 'mp3') vcfg = await pickVideoConfig(W, H, fps, o.bitrate, fmt, 'h264');
+    if (!vcfg && fmt !== 'mp3') throw new Error(fmt === 'webm' ? 'NO_VP9' : 'NO_H264');
     var M = fmt === 'webm' ? WebMMuxer : Mp4Muxer;
 
     /* звук: пробуем декодировать файлы; если не вышло ни у одного — без звука */
@@ -309,7 +345,7 @@
         if (!audioOn) warnings.push((reasons[0] || 'Звук не удалось прочитать.') + ' Видео сохранено без звука.');
       }
     }
-    if (!audioOn && (o.music || o.voice) && fmt !== 'gif' && await AV.audioSupport(fmt)) {          // только музыка: у ролика нет звука или он выключен
+    if (!audioOn && (o.music || o.voice || o.sfx) && fmt !== 'gif' && await AV.audioSupport(fmt)) {          // только музыка: у ролика нет звука или он выключен
       audioOn = true; engines['audio-music'] = 1;
       warnings = warnings.filter(function (w) { return w.indexOf('Видео сохранено без звука') < 0; });
       if (!o.mute) warnings.push('Звук ролика не прочитался, остались только музыка и голос.');
@@ -324,6 +360,36 @@
         if (!o.dn) { var dM = await AV.loadDenoise(); o.dn = [AV.makeDenoiser(dM), AV.makeDenoiser(dM)]; }
       }
       catch (edn) { warnings.push('Шумоподавление не включилось: ' + ((edn && edn.message) || 'модуль не загрузился') + ' Звук сохранён как есть.'); o.dn = null; }
+    }
+    /* звуки на переходах и при появлении наклеек: ставим на нужные секунды результата */
+    if (o.sfx && audioOn) {
+      var offs = [], acc0 = 0, ev = [];
+      ns.forEach(function (n0) { offs.push(acc0 / fps); acc0 += n0; });
+      if (o.sfx.trans) segs.forEach(function (sg, si2) { if (sg.tIn) ev.push({ at: Math.max(0, offs[si2] - o.sfx.trans.lead), buf: o.sfx.trans.buf, gain: o.sfx.trans.vol }); });
+      (o.sfx.marks || []).forEach(function (mk) {
+        segs.forEach(function (sg, si3) { if (sg.file === mk.file && mk.t >= sg.start && mk.t < sg.end) ev.push({ at: offs[si3] + (mk.t - sg.start) / spd[si3], buf: mk.buf, gain: mk.vol }); });
+      });
+      o.sfxEv = ev;
+      if (ev.length) engines.sfx = 1;
+    }
+    if (fmt === 'mp3') {
+      if (!audioOn) throw new Error(o.mute ? 'Звук выключен, сохранять в MP3 нечего.' : 'В этом видео нет звука, сохранять в MP3 нечего.');
+      var m3 = await AV.makeMp3Encoder(acfg.bitrate / 1000), off3 = 0, tot3 = Math.max(1, Math.round(outDur * 48000)), fd = null;
+      try {
+        for (var s3 = 0; s3 < segs.length; s3++) {
+          var g3 = segs[s3], dr3 = o.mute || g3.frz ? null : await getAudio(g3);
+          g3.trInD = 0; g3.trOutD = 0;
+          fd = await makeSegAudio(m3, function () { return null; }, dr3 && dr3.open ? dr3 : null, g3, ns[s3] / fps, off3, o, outDur, spd[s3], segs);
+          for (var u3 = 0; u3 < fd.len; u3 += 96000) {
+            await fd.feed(Math.min(fd.len, u3 + 96000));
+            o.onProgress(Math.min(0.98, (off3 + Math.min(fd.len, u3 + 96000)) / tot3), 'Кодирую звук в MP3');
+          }
+          fd.close(); off3 += fd.len; fd = null;
+        }
+        o.onProgress(0.99, 'Собираю файл…');
+        var mb = m3.finish();
+        return { blob: mb, ext: 'mp3', warnings: warnings, streamed: false, engine: Object.keys(engines).join('+') + '+mp3' };
+      } finally { if (fd) fd.close(); if (o.dn) { o.dn.forEach(function (d) { d.close(); }); o.dn = null; } }
     }
     var est = (o.bitrate + (audioOn ? acfg.bitrate : 0)) * outDur / 8 * 1.05;
     var out = await openTarget(fmt, est);
@@ -498,6 +564,18 @@
     o.duckG = duck;
   }
 
+  /* Короткие звуки (переход, появление наклейки): складываем с общим звуком в нужных местах результата */
+  function mixSfx(o, data, n, pos) {
+    for (var e = 0; e < o.sfxEv.length; e++) {
+      var ev = o.sfxEv[e], s0 = Math.round(ev.at * 48000), b = ev.buf;
+      if (pos + n <= s0 || pos >= s0 + b.length) continue;
+      for (var k = Math.max(0, s0 - pos); k < n && pos + k - s0 < b.length; k++) {
+        var v = b[pos + k - s0] * ev.gain, a = data[k] + v, c = data[n + k] + v;
+        data[k] = a > 1 ? 1 : a < -1 ? -1 : a; data[n + k] = c > 1 ? 1 : c < -1 ? -1 : c;
+      }
+    }
+  }
+
   /* Звук одного отрезка: вырезаем, меняем скорость, громкость, затухание, приводим к 48 кГц стерео, кодируем кусками.
      au = null → тишина нужной длины. Звук читается подряд небольшими блоками, поэтому длинные ролики не требуют памяти. */
   async function makeSegAudio(aenc, getErr, au, g, segOut, off, o, outDur, speed, allSegs) {
@@ -597,6 +675,7 @@
           if (o.dn) for (var dc = 0; dc < 2; dc++) o.dn[dc].process(data.subarray(dc * n, (dc + 1) * n));
           if (o.voice) mixVoice(o, data, n, off + j0);
           if (o.music) mixMusic(o, data, n, off + j0, outDur);
+          if (o.sfxEv && o.sfxEv.length) mixSfx(o, data, n, off + j0);
           var ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(((off + j0) / SR) * 1e6), data: data });
           aenc.encode(ad);
           ad.close();

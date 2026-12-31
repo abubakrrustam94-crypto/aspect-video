@@ -56,6 +56,11 @@ DeepFilterNet3 (https://github.com/Rikorose/DeepFilterNet, сборка для �
 
 Шесть шрифтов для подписей (Montserrat, Oswald, Playfair Display, Russo One, Pacifico, Caveat), Noto Sans для таджикских букв и Noto Color Emoji для эмодзи. Лицензия всех шрифтов SIL OFL 1.1, тексты лицензий лежат в `vendor/fonts/`, файлы взяты из пакетов `@fontsource/*`. Шрифты подгружаются, когда нужны; компоненты «Шрифты подписей» и «Эмодзи» нужны, чтобы они работали без сети.
 
+
+## MP3, готовая музыка и звуки
+
+Формат MP3 сохраняет только звук (кодировщик lamejs, LGPL-3.0, лицензия лежит в `vendor/lamejs/`). Готовые дорожки в `vendor/music/` и звуки в `vendor/sounds/` созданы программно скриптом `tools/gen-sounds.py`, лицензия CC0.
+
 ## Лицензия
 
 Код сайта распространяется по лицензии **GNU GPL версии 3 или новее** (GPL-3.0-or-later), полный текст в файле `LICENSE`. Это выбор автора: все сторонние части ниже совместимы с GPL-3.0. Исходный код открыт: https://github.com/abubakrrustam94-crypto/aspect-video
