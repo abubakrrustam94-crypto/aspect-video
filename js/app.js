@@ -9,7 +9,7 @@
   var video = $('#video'), pv = $('#preview'), pctx = pv.getContext('2d', { alpha: false });
   var Q = [], cur = -1, uid = 0;
   var busy = false, abort = null, wmImg = null, wl = null, stripToken = 0;
-  var results = [], FS = null;
+  var results = [], FS = null, CS = null;
   var VIDEO_EXT = /\.(mp4|m4v|mov|mkv|webm|avi|3gp|ts|mts|m2ts|ogv)$/i;
 
   /* ---------- вспомогательное ---------- */
@@ -105,10 +105,13 @@
     };
   }
   /* dur — длина результата в секундах. При лимите размера битрейт считается из него: 90 % лимита на видео и звук, остальное — запас на контейнер и неточность кодека */
-  function bitrateFor(o, fps, dur, clip) {
+  /* Сколько битрейта нужно кодеку для того же качества, что у H.264: HEVC около 70 %, AV1 около 60 % */
+  var CODEC_EFF = { h264: 1, hevc: 0.7, av1: 0.6 };
+  function bitrateFor(o, fps, dur, clip, plain) {
     if (S.target && !clip && S.format !== 'gif' && dur > 0)
       return Math.max(100000, Math.min(60000000, Math.floor((S.target * 1048576 * 8 * 0.9) / dur - (S.mute ? 0 : 128000))));
-    return Math.max(1000000, Math.min(60000000, Math.round(o.w * o.h * (fps || S.fps) * S.quality)));
+    var eff = clip || plain || S.format !== 'mp4' ? 1 : (CODEC_EFF[S.codec] || 1);
+    return Math.max(1000000, Math.min(60000000, Math.round(o.w * o.h * (fps || S.fps) * S.quality * eff)));
   }
   function baseName(f) { return (f.name || 'video').replace(/\.[^.]+$/, ''); }
   function download(url, name) {
@@ -185,6 +188,7 @@
     if (!b) return;
     var g = b.closest('[data-group]'), v = b.dataset.val;
     if (busy) return;
+    if (g.dataset.group === 'codec' && CS && CS[v] === false) { toast('Этот кодек не поддерживается на этом устройстве.', true); return; }
     if (g.dataset.group === 'format' && FS && FS[v] === false) { toast('Этот формат не поддерживается в вашем браузере.', true); return; }
     set(g.dataset.group, g.hasAttribute('data-num') ? Number(v) : v);
   });
@@ -860,7 +864,7 @@
   function benchAdvice(b, it, grp, dur) {
     var btn = $('#benchApply'), note = $('#benchRec'); benchRec = null;
     if (S.format === 'gif') { btn.hidden = true; note.textContent = ''; return; }
-    var budget = Math.max(90, dur * 2), shorts = [2160, 1440, 1080, 720, 480], fpss = [60, 30, 24], best = null, src = Math.min(it.vw, it.vh), cap = S.short || src;
+    var budget = Math.max(90, dur * 2), shorts = [2160, 1440, 1080, 720, 480], fpss = [120, 60, 30, 24], best = null, src = Math.min(it.vw, it.vh), cap = S.short || src;
     shorts.forEach(function (sh) {
       if (sh > cap) return;
       fpss.forEach(function (f) {
@@ -1427,13 +1431,25 @@
       gif: 'Без звука. Не больше 480 пикселей по короткой стороне и 15 кадров/с, до 60 секунд. Файл получается большим.' }[S.format] || '';
     if (FS && FS[S.format] === false) t = 'Этот формат не поддерживается в вашем браузере. Выберите другой.';
     n.textContent = t;
-    $$('#fmtCard [data-val]').forEach(function (b) { b.setAttribute('aria-disabled', FS && FS[b.dataset.val] === false ? 'true' : 'false'); });
+    $$('#fmtCard [data-group="format"] [data-val]').forEach(function (b) { b.setAttribute('aria-disabled', FS && FS[b.dataset.val] === false ? 'true' : 'false'); });
+    var cr = $('#codecRow');
+    if (cr) {
+      cr.hidden = S.format !== 'mp4';
+      $$('#codecRow [data-val]').forEach(function (b) { b.setAttribute('aria-disabled', CS && CS[b.dataset.val] === false ? 'true' : 'false'); });
+      var cn = $('#codecNote');
+      if (cn) cn.textContent = CS && CS[S.codec] === false ? 'Этот кодек не поддерживается на этом устройстве. Видео будет сжато H.264.' : {
+        h264: 'Подходит везде. Размер обычный.',
+        hevc: 'Файл примерно на 30 % меньше при том же качестве. Открывается на новых телефонах и в Safari, на старых устройствах и в части мессенджеров может не открыться.',
+        av1: 'Файл примерно на 40 % меньше при том же качестве, но сохраняется дольше. Открывается на новых устройствах и в Chrome; на iPhone и в части мессенджеров может не открыться.'
+      }[S.codec] || '';
+    }
   }
   /* Проверка кодеков (создаёт пробные кодировщики, ~40 мс) не мешает показать страницу: делаем, когда браузер свободен, или сразу при добавлении видео. */
   var probed = false;
   function probeFormats() {
     if (probed) return; probed = true;
     AV.formatSupport().then(function (r) { FS = r; updateFmtNote(); }).catch(function () { /* оставим как есть */ });
+    AV.codecSupport().then(function (r) { CS = r; updateFmtNote(); }).catch(function () { /* оставим как есть */ });
   }
   AV.probeFormats = probeFormats;
   if (window.requestIdleCallback) requestIdleCallback(probeFormats, { timeout: 2500 }); else setTimeout(probeFormats, 1200);
@@ -1462,6 +1478,7 @@
     n.textContent = 'Результат ' + o.w + '×' + o.h + ', ' + fps + ' кадров/с, ~' + fmtBytes(est) + ' (' + fmtTime(dur) + (grp.length > 1 ? ', склейка из ' + grp.length : '') + ').';
     var warn = '';
     if (S.target && S.format !== 'gif' && bitrateFor(o, fps, dur) / (o.w * o.h * fps) < 0.03) warn = 'Для лимита ' + S.target + ' МБ это видео слишком длинное: качество будет низким. Уменьшите размер кадра, обрежьте видео или выберите больший лимит.';
+    else if (S.format !== 'gif' && it.meta && it.meta.v && it.meta.v.fps > 0 && fps > it.meta.v.fps * 1.2 && !S.smooth) warn = 'В исходном видео около ' + Math.round(it.meta.v.fps) + ' кадров/с. ' + fps + ' кадров/с не добавят плавности: кадры повторятся, а файл станет больше. Лучше выбрать ' + (it.meta.v.fps > 45 ? '60' : it.meta.v.fps > 27 ? '30' : '24') + '.';
     else if (S.format === 'gif' && dur * fps > 900) warn = 'Для GIF слишком длинно: не больше 90 секунд. Сократите фрагмент или ускорьте видео.';
     else if (!AV.hasOpfs() && est > DEV_MEM * 90 * 1048576) warn = 'Файл получится большим, а запись на диск в этом браузере недоступна: он собирается в памяти. На слабом телефоне может не хватить памяти. Уменьшите размер, битрейт или длину.';
     else if (est > 1.5 * 1073741824) warn = 'Файл получится больше 1,5 ГБ. Для соцсетей лучше уменьшить размер или выбрать «Компактный» битрейт.';
@@ -1555,7 +1572,7 @@
       if (segs.length > at0) { if (gi > 0) segs[at0].tIn = true; if (gi < group.length - 1) segs[segs.length - 1].tOut = true; }
     });
     var common = {
-      format: fmt, segs: segs, W: o.w, H: o.h, fps: fps, bitrate: bitrateFor(o, fps, dur, !!clip), speed: segs.length === 1 ? segs[0].speed : S.speed,
+      format: fmt, segs: segs, W: o.w, H: o.h, fps: fps, bitrate: bitrateFor(o, fps, dur, !!clip), bitrateAvc: bitrateFor(o, fps, dur, !!clip, true), codec: clip || fmt !== 'mp4' ? 'h264' : S.codec, speed: segs.length === 1 ? segs[0].speed : S.speed,
       mute: clip ? true : S.mute, vol: S.vol / 100, norm: S.norm, denoise: !clip && S.denoise, denoiseHq: !clip && S.denoise && S.denoiseHq, dateMode: S.dateMode, metaTitle: S.mTitle, metaGps: S.mGps && group[0] && group[0].meta && group[0].meta.gps ? { lat: group[0].meta.gps.lat, lon: group[0].meta.gps.lon } : null, srcDate: group[0] && group[0].meta && group[0].meta.created ? +group[0].meta.created : 0, smooth: !clip && S.smooth, fadeIn: clip ? 0 : S.fadeIn, fadeOut: clip ? 0 : S.fadeOut,
       tOff: clip ? outAt(group[0], clip.start) - outAt(group[0], group[0].start) : 0,
       /* для записи в реальном времени (только один цельный отрезок) */

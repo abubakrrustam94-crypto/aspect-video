@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="av-version" content="2.24.0">
+<meta name="av-version" content="2.24.1">
 <meta name="theme-color" content="#0f0f14">
 <meta name="description" content="Меняет формат видео без обрезки: Reels, Shorts, пост 4:5, YouTube. Всё работает в браузере, видео никуда не загружается.">
 <title>Aspect Studio Video</title>
@@ -694,6 +694,7 @@
               <button type="button" data-val="24">24</button>
               <button type="button" data-val="30">30</button>
               <button type="button" data-val="60">60</button>
+              <button type="button" data-val="120">120</button>
             </div>
           </div>
           <div>
@@ -772,6 +773,15 @@
           <button type="button" data-val="gif">GIF</button>
         </div>
         <p class="note" id="fmtNote"></p>
+        <div id="codecRow" style="margin-top:12px">
+          <span class="field-label">Кодек (сжатие)</span>
+          <div class="seg" data-group="codec" role="group" aria-label="Кодек сжатия">
+            <button type="button" data-val="h264">H.264</button>
+            <button type="button" data-val="hevc">H.265</button>
+            <button type="button" data-val="av1">AV1</button>
+          </div>
+          <p class="note" id="codecNote"></p>
+        </div>
         <label class="switch" style="margin-top:12px"><input type="checkbox" data-key="concat"><span class="track"></span><span>Склеить очередь в одно видео</span></label>
         <p class="note">Видео из очереди пойдут друг за другом в одном файле, у каждого свой фрагмент. Кнопка «Сохранить все» выдаст один ролик.</p>
       </section>

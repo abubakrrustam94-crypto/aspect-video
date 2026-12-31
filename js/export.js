@@ -87,13 +87,32 @@
     await seekTo(video, 0);
   };
 
-  async function pickVideoConfig(W, H, fps, bitrate, fmt) {
-    var area = W * H, list, i;
-    if (fmt === 'webm') list = [area > 2088960 ? 'vp09.00.51.08' : 'vp09.00.40.08', 'vp8'];
-    else list = area > 2088960 ? ['avc1.640033', 'avc1.640034', 'avc1.640032'] : ['avc1.64002A', 'avc1.640028', 'avc1.4D0028', 'avc1.42E028'];
+  /* Уровни кодеков: [код, наибольший кадр в пикселях, наибольшая скорость в пикселях/с]. Выбираем самый маленький, куда входит видео, и пробуем несколько выше. */
+  var LV = {
+    avc: [['28', 2097152, 62914560], ['2A', 2228224, 133693440], ['32', 5652480, 150994944], ['33', 9437184, 251658240], ['34', 9437184, 530841600], ['3C', 35651584, 1069547520], ['3D', 35651584, 2139095040], ['3E', 35651584, 4278190080]],
+    hevc: [['120', 2228224, 66846720], ['123', 2228224, 133693440], ['150', 8912896, 267386880], ['153', 8912896, 534773760], ['156', 8912896, 1069547520], ['180', 35651584, 1069547520], ['183', 35651584, 2139095040], ['186', 35651584, 4278190080]],
+    av1: [['08', 2359296, 70778880], ['09', 2359296, 141557760], ['12', 8912896, 267386880], ['13', 8912896, 534773760], ['14', 8912896, 1069547520], ['16', 35651584, 1069547520], ['17', 35651584, 2139095040], ['18', 35651584, 4278190080]]
+  };
+  function levelsFor(kind, W, H, fps) {
+    var tab = LV[kind], px = W * H, rate = px * fps, first = tab.length - 1, k;
+    for (k = 0; k < tab.length; k++) { if (px <= tab[k][1] && rate <= tab[k][2]) { first = k; break; } }
+    return tab.slice(first, first + 3).map(function (x) { return x[0]; });
+  }
+  /* Какие кодеки в MP4 разрешены: 'h264' всегда, 'hevc' и 'av1' — если выбраны и браузер умеет */
+  function codecList(W, H, fps, fmt, kind) {
+    var area = W * H;
+    if (fmt === 'webm') return fps > 60 ? ['vp09.00.51.08', 'vp09.00.52.08', 'vp8'] : [area > 2088960 ? 'vp09.00.51.08' : 'vp09.00.40.08', 'vp8'];
+    if (kind === 'hevc') return levelsFor('hevc', W, H, fps).map(function (l) { return 'hvc1.1.6.L' + l + '.B0'; });
+    if (kind === 'av1') return levelsFor('av1', W, H, fps).map(function (l) { return 'av01.0.' + l + 'M.08'; });
+    if (fps > 60) return levelsFor('avc', W, H, fps).map(function (l) { return 'avc1.6400' + l; });
+    return area > 2088960 ? ['avc1.640033', 'avc1.640034', 'avc1.640032'] : ['avc1.64002A', 'avc1.640028', 'avc1.4D0028', 'avc1.42E028'];
+  }
+  async function pickVideoConfig(W, H, fps, bitrate, fmt, kind) {
+    var list = codecList(W, H, fps, fmt, kind), i;
     for (i = 0; i < list.length; i++) {
       var cfg = { codec: list[i], width: W, height: H, bitrate: bitrate, framerate: fps };
-      if (fmt !== 'webm') cfg.avc = { format: 'avc' };
+      if (fmt !== 'webm' && /^avc1/.test(list[i])) cfg.avc = { format: 'avc' };
+      if (/^hvc1/.test(list[i])) cfg.hevc = { format: 'hevc' };
       try {
         var r = await VideoEncoder.isConfigSupported(cfg);
         if (r && r.supported) return r.config || cfg;
@@ -101,6 +120,24 @@
     }
     return null;
   }
+  /* Программный кодировщик пишет в описание файла уровень ниже нужного (для 120 кадров/с — 4.2 вместо 5.1). Железные декодеры верят этому числу, поэтому поднимаем его до запрошенного. */
+  function fixAvcLevel(meta, codec) {
+    var d = meta && meta.decoderConfig && meta.decoderConfig.description, need = parseInt(String(codec).slice(-2), 16);
+    if (!d || !need || !/^avc1/.test(codec)) return meta;
+    var u = new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d);
+    if (u.length < 12 || u[0] !== 1 || u[3] >= need) return meta;
+    u[3] = need;
+    if ((u[5] & 31) >= 1 && (u[8] & 31) === 7) u[11] = need;
+    return Object.assign({}, meta, { decoderConfig: Object.assign({}, meta.decoderConfig, { description: u }) });
+  }
+  /* Какие кодеки MP4 доступны на этом устройстве (для переключателя «Кодек») */
+  AV.codecSupport = async function () {
+    var res = { h264: true, hevc: false, av1: false };
+    if (!AV.canWebCodecs()) return res;
+    res.hevc = !!(await pickVideoConfig(1280, 720, 30, 4e6, 'mp4', 'hevc'));
+    res.av1 = !!(await pickVideoConfig(1280, 720, 30, 4e6, 'mp4', 'av1'));
+    return res;
+  };
 
   var ACFG = {
     mp4: { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 },
@@ -234,7 +271,15 @@
       return { blob: new Blob([gif.bytes()], { type: 'image/gif' }), ext: 'gif', warnings: warnings, streamed: false, engine: Object.keys(engines).join('+') };
     }
 
-    var vcfg = await pickVideoConfig(W, H, fps, o.bitrate, fmt);
+    var kind = fmt === 'mp4' && (o.codec === 'hevc' || o.codec === 'av1') ? o.codec : 'h264', vcfg = null;
+    if (kind !== 'h264') {
+      vcfg = await pickVideoConfig(W, H, fps, o.bitrate, fmt, kind);
+      if (!vcfg) {
+        warnings.push((kind === 'hevc' ? 'H.265' : 'AV1') + ' на этом устройстве не включился (кадр ' + W + '×' + H + ', ' + fps + ' кадров/с). Видео сжато обычным H.264.');
+        kind = 'h264'; o.bitrate = o.bitrateAvc || o.bitrate;
+      } else engines[kind === 'hevc' ? 'h265' : 'av1'] = 1;
+    }
+    if (!vcfg) vcfg = await pickVideoConfig(W, H, fps, o.bitrate, fmt, 'h264');
     if (!vcfg) throw new Error(fmt === 'webm' ? 'NO_VP9' : 'NO_H264');
     var M = fmt === 'webm' ? WebMMuxer : Mp4Muxer;
 
@@ -284,7 +329,7 @@
     var out = await openTarget(fmt, est);
     var muxOpts = { target: out.target, firstTimestampBehavior: 'offset' };
     if (fmt === 'webm') muxOpts.video = { codec: vcfg.codec === 'vp8' ? 'V_VP8' : 'V_VP9', width: W, height: H, frameRate: fps };
-    else { muxOpts.video = { codec: 'avc', width: W, height: H }; muxOpts.fastStart = out.fastStart; }
+    else { muxOpts.video = { codec: kind === 'hevc' ? 'hevc' : kind === 'av1' ? 'av1' : 'avc', width: W, height: H }; muxOpts.fastStart = out.fastStart; }
     if (audioOn) muxOpts.audio = fmt === 'webm'
       ? { codec: 'A_OPUS', numberOfChannels: 2, sampleRate: 48000 }
       : { codec: 'aac', numberOfChannels: 2, sampleRate: 48000 };
@@ -293,7 +338,7 @@
       /* всё, что создаёт файл или кодировщики, внутри try: при любой ошибке finally закроет их и удалит недописанный файл с диска */
       muxer = new M.Muxer(muxOpts);
       venc = new VideoEncoder({
-        output: function (chunk, meta) { muxer.addVideoChunk(chunk, meta); },
+        output: function (chunk, meta) { muxer.addVideoChunk(chunk, kind === 'h264' && fmt === 'mp4' ? fixAvcLevel(meta, vcfg.codec) : meta); },
         error: function (e) { encErr = e; }
       });
       venc.configure(vcfg);
@@ -573,8 +618,9 @@
       var canvas = document.createElement('canvas');
       canvas.width = o.W; canvas.height = o.H;
       var ctx = canvas.getContext('2d', { alpha: false });
-      var stream = canvas.captureStream(o.fps);
+      var stream = canvas.captureStream(Math.min(o.fps, 60));
       var warnings = ['Записано в реальном времени: громкость и затухание звука не применяются.'];
+      if (o.fps > 60) warnings.push('В этом режиме частота кадров не выше 60.');
       if (o.music) warnings.push('Музыка в этом режиме не добавлена.');
       if (o.voice || o.pip) warnings.push('Голос и картинка в картинке в этом режиме не добавлены.');
       var prevRate = video.playbackRate;
