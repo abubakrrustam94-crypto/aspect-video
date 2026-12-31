@@ -310,6 +310,14 @@
       'vendor/piper/en_US-lessac-medium.onnx': '5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f',
       'vendor/piper/en_US-lessac-medium.onnx.json': 'efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0'
     }
+  }, {
+    id: 'denoise-hq', icon: 'sparkles', bytes: 34145101, name: 'Шумоподавление: качественное', size: '~33 МБ',
+    desc: 'Нужен для «Качественнее» под «Убрать шум». Нейросеть DeepFilterNet3 (лицензия MIT или Apache-2.0) убирает шум точнее, чем обычное шумоподавление, но сохранение идёт дольше. Работает на устройстве.',
+    files: ['vendor/deepfilter/index.js', 'vendor/deepfilter/df_bg.wasm'],
+    sha: {
+      'vendor/deepfilter/index.js': '23a28763f4ff796672fb7f83493f118966873857dfefd82256f63f0acb35b3b6',
+      'vendor/deepfilter/df_bg.wasm': '596034b83a03b546f33daa14b791bcdb59655cb3a07053ac39ddb0ba42c52fa4'
+    }
   }];
   var abs = function (p) { return new URL(p, location.href).href; };
   /* Компоненты лежат в файловой системе сайта (OPFS, папка aspect-video-components), а не в кэше сайта: их не сносит обновление версии.

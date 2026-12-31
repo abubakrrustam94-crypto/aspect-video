@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="av-version" content="2.23.0">
+<meta name="av-version" content="2.24.0">
 <meta name="theme-color" content="#0f0f14">
 <meta name="description" content="Меняет формат видео без обрезки: Reels, Shorts, пост 4:5, YouTube. Всё работает в браузере, видео никуда не загружается.">
 <title>Aspect Studio Video</title>
@@ -303,8 +303,9 @@
           </div>
           <label class="switch"><input type="checkbox" data-key="norm"><span class="track"></span><span>Выровнять громкость (−14 LUFS)</span></label>
           <label class="switch"><input type="checkbox" data-key="denoise"><span class="track"></span><span>Убрать шум</span></label>
+          <label class="switch"><input type="checkbox" data-key="denoiseHq"><span class="track"></span><span>Качественнее (DeepFilterNet, дольше)</span></label>
         </div>
-        <p class="note">«Выровнять» подгоняет среднюю громкость к −14 LUFS, как у YouTube и соцсетей: тихое видео станет громче, слишком громкое тише. Если для этого пришлось бы превысить предел без искажений, громкость поднимается меньше. Громкость и затухание работают в быстром режиме сохранения.</p>
+        <p class="note">«Выровнять» подгоняет среднюю громкость к −14 LUFS, как у YouTube и соцсетей: тихое видео станет громче, слишком громкое тише. Если для этого пришлось бы превысить предел без искажений, громкость поднимается меньше. Громкость и затухание работают в быстром режиме сохранения. «Качественнее» убирает шум точнее, но сохранение идёт дольше и нужен компонент «Шумоподавление: качественное»; без него включится обычное шумоподавление.</p>
       </section>
       <section class="card" data-tab="video" id="colorCard">
         <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> Цвет и фильтры</div>

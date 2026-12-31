@@ -271,7 +271,13 @@
     }
     var acfg = ACFG[fmt];
     if (audioOn && o.denoise) {
-      try { var dM = await AV.loadDenoise(); o.dn = [AV.makeDenoiser(dM), AV.makeDenoiser(dM)]; }
+      try {
+        if (o.denoiseHq) {                              // DeepFilterNet; если компонента нет или он не запустился, обычный RNNoise
+          try { var dfm = await AV.loadDeepFilter(); o.dn = [await AV.makeDeepFilter(dfm), await AV.makeDeepFilter(dfm)]; engines['denoise-hq'] = 1; }
+          catch (edf) { if (o.dn) { o.dn.forEach(function (d) { d.close(); }); } o.dn = null; warnings.push('Качественное шумоподавление не включилось: ' + ((edf && edf.message) || 'модуль не загрузился') + ' Использовано обычное.'); }
+        }
+        if (!o.dn) { var dM = await AV.loadDenoise(); o.dn = [AV.makeDenoiser(dM), AV.makeDenoiser(dM)]; }
+      }
       catch (edn) { warnings.push('Шумоподавление не включилось: ' + ((edn && edn.message) || 'модуль не загрузился') + ' Звук сохранён как есть.'); o.dn = null; }
     }
     var est = (o.bitrate + (audioOn ? acfg.bitrate : 0)) * outDur / 8 * 1.05;

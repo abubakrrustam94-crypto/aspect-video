@@ -40,6 +40,10 @@
 
 Голос Piper (https://github.com/rhasspy/piper) читает текст на устройстве. Фонемы даёт сборка piper-phonemize из npm-пакета `@diffusionstudio/piper-wasm` (MIT, внутри espeak-ng под GPL-3.0 или новее), звук считает нейросеть через onnxruntime-web 1.20.1 (MIT). Файлы лежат в `vendor/piper/`, сторонние части и условия данных голоса описаны в `vendor/piper/NOTICE.md`. Малые файлы входят в архив обновления, большие (данные espeak-ng, движок нейросети, голос) скачайте командой `sh tools/get-piper.sh` (проверяет SHA-256), затем закоммитьте `vendor/piper`. Из сайта они ставятся на вкладке «Компоненты».
 
+## Качественное шумоподавление
+
+DeepFilterNet3 (https://github.com/Rikorose/DeepFilterNet, сборка для браузера из npm-пакета `@lofcz/deepfilternet-web` 0.1.0, лицензия MIT или Apache-2.0, тексты в `vendor/deepfilter/`). Модель зашита в `df_bg.wasm` (34 МБ). Малый файл `index.js` входит в архив обновления, большой скачайте командой `sh tools/get-deepfilter.sh` (проверяет SHA-256), затем закоммитьте `vendor/deepfilter`. Из сайта он ставится на вкладке «Компоненты».
+
 ## Лицензия
 
 Код сайта распространяется по лицензии **GNU GPL версии 3 или новее** (GPL-3.0-or-later), полный текст в файле `LICENSE`. Это выбор автора: все сторонние части ниже совместимы с GPL-3.0. Исходный код открыт: https://github.com/abubakrrustam94-crypto/aspect-video
@@ -50,6 +54,7 @@
 |---|---|---|
 | TinyASR (движок, модели распознавания и языка) | `vendor/tinyasr/` | Apache-2.0 (`vendor/tinyasr/LICENSE`) |
 | Silero VAD | `vendor/tinyasr/silero_vad.onnx.gz` | MIT |
+| DeepFilterNet3 (шумоподавление) | `vendor/deepfilter/` | MIT или Apache-2.0 |
 | piper-phonemize, onnxruntime-web (озвучка) | `vendor/piper/` | MIT |
 | espeak-ng (внутри piper-phonemize) | `vendor/piper/piper_phonemize.*` | GPL-3.0 или новее |
 | Голос Piper en_US-lessac-medium | `vendor/piper/en_US-lessac-medium.*` | данные Blizzard 2013, условия в `vendor/piper/NOTICE.md` |
