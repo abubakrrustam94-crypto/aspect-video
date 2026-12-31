@@ -318,6 +318,45 @@
       'vendor/deepfilter/index.js': '23a28763f4ff796672fb7f83493f118966873857dfefd82256f63f0acb35b3b6',
       'vendor/deepfilter/df_bg.wasm': '596034b83a03b546f33daa14b791bcdb59655cb3a07053ac39ddb0ba42c52fa4'
     }
+  }, {
+    id: 'fonts', icon: 'image', bytes: 525492, name: 'Шрифты подписей', size: '~0.5 МБ',
+    desc: 'Montserrat, Oswald, Playfair Display, Russo One, Pacifico, Caveat и Noto Sans (лицензия OFL-1.1). Подписи выглядят одинаково на любом телефоне, а Noto Sans рисует таджикские буквы ғ ӣ қ ӯ ҳ ҷ. Файлы подгружаются, когда нужны; компонент нужен, чтобы они работали без сети.',
+    files: ['vendor/fonts/caveat-cyrillic-700-normal.woff2', 'vendor/fonts/caveat-cyrillic-ext-700-normal.woff2', 'vendor/fonts/caveat-latin-700-normal.woff2', 'vendor/fonts/caveat-latin-ext-700-normal.woff2', 'vendor/fonts/montserrat-cyrillic-700-normal.woff2', 'vendor/fonts/montserrat-cyrillic-ext-700-normal.woff2', 'vendor/fonts/montserrat-latin-700-normal.woff2', 'vendor/fonts/montserrat-latin-ext-700-normal.woff2', 'vendor/fonts/noto-sans-cyrillic-700-normal.woff2', 'vendor/fonts/noto-sans-cyrillic-ext-700-normal.woff2', 'vendor/fonts/noto-sans-latin-700-normal.woff2', 'vendor/fonts/noto-sans-latin-ext-700-normal.woff2', 'vendor/fonts/oswald-cyrillic-700-normal.woff2', 'vendor/fonts/oswald-cyrillic-ext-700-normal.woff2', 'vendor/fonts/oswald-latin-700-normal.woff2', 'vendor/fonts/oswald-latin-ext-700-normal.woff2', 'vendor/fonts/pacifico-cyrillic-400-normal.woff2', 'vendor/fonts/pacifico-cyrillic-ext-400-normal.woff2', 'vendor/fonts/pacifico-latin-400-normal.woff2', 'vendor/fonts/pacifico-latin-ext-400-normal.woff2', 'vendor/fonts/playfair-display-cyrillic-700-normal.woff2', 'vendor/fonts/playfair-display-latin-700-normal.woff2', 'vendor/fonts/playfair-display-latin-ext-700-normal.woff2', 'vendor/fonts/russo-one-cyrillic-400-normal.woff2', 'vendor/fonts/russo-one-latin-400-normal.woff2', 'vendor/fonts/russo-one-latin-ext-400-normal.woff2'],
+    sha: {
+      'vendor/fonts/caveat-cyrillic-700-normal.woff2': '7fe4c13bababc42c129a78f80d9280a8acda8688680f87107cf3ef48e95b1b5c',
+      'vendor/fonts/caveat-cyrillic-ext-700-normal.woff2': '801c6c40009e18a77ed73a47a54d34c49457922ee97bff85cf16599a75d59935',
+      'vendor/fonts/caveat-latin-700-normal.woff2': '08894f4b9504bd4bc81a723ca7c4dff87afc4112629d236612c652cd00c847bf',
+      'vendor/fonts/caveat-latin-ext-700-normal.woff2': 'b5333cd65e4d9545aca9fa9288db225d44559a620667eb43e29881b17f945113',
+      'vendor/fonts/montserrat-cyrillic-700-normal.woff2': '077b000a5990a39ee628a717f1126ce699a97f11ac939ccbb3f5411d48e42eeb',
+      'vendor/fonts/montserrat-cyrillic-ext-700-normal.woff2': 'b4ae40dc94ce1b105d3b9cdcab5b0164daca0f6b055fa02ca63bdd15958688c1',
+      'vendor/fonts/montserrat-latin-700-normal.woff2': '6f44ae0ce53291b47bc21d27027c99148c4d0bf7d49647b2019534bb54039beb',
+      'vendor/fonts/montserrat-latin-ext-700-normal.woff2': '3d76e809d20f7aead49da49a3e95db36ae87b8be11a486f39723312aad051338',
+      'vendor/fonts/noto-sans-cyrillic-700-normal.woff2': '61e9050d1c1f5c0a19609b5d79398ab92a24018a804dbf2c22cad8df598b6b51',
+      'vendor/fonts/noto-sans-cyrillic-ext-700-normal.woff2': '250d4476accca1008ed34bd0d58b3d2d81abddc5251a050f08e6003c66b6b19e',
+      'vendor/fonts/noto-sans-latin-700-normal.woff2': '9b1a9a36252c935ad8ceee87e3f5d33f605ba720d663cce1d8fc1f86f2d8c1b5',
+      'vendor/fonts/noto-sans-latin-ext-700-normal.woff2': '956e8b2bd6c4f0e0d91df27211ce859708952bbfcaa303550b3d3ba5c8fb9634',
+      'vendor/fonts/oswald-cyrillic-700-normal.woff2': 'e1ae4b2c16c494917dbb13a57f40e5fc6c87ca4b272597f1552f854db25bb114',
+      'vendor/fonts/oswald-cyrillic-ext-700-normal.woff2': 'aac1960a1eb6ab69306f50e1372ad238b2705f594caf14117edabcba548252bf',
+      'vendor/fonts/oswald-latin-700-normal.woff2': 'dc0bbf6674a33993298ae809547f2504eaa8a318070d35cfdd8e10ebc6bcb8af',
+      'vendor/fonts/oswald-latin-ext-700-normal.woff2': 'fbd1d6037dd8b6c94bbe93c1c9d32e25b053ccab3c5be236e7e52ac6f03e351a',
+      'vendor/fonts/pacifico-cyrillic-400-normal.woff2': '94e9612949ce30e2664ba869331f40df542812435c5419244c0b231ee3f05380',
+      'vendor/fonts/pacifico-cyrillic-ext-400-normal.woff2': '9aa3e1bff3c0208402ba5876b993d7854a539465cd48ee3ea0aea33ef643124f',
+      'vendor/fonts/pacifico-latin-400-normal.woff2': '6cf14f0b2b9c7d610223883ad0cd50c863c49874b1a3f08c349ad4b291905655',
+      'vendor/fonts/pacifico-latin-ext-400-normal.woff2': '55fdba0df73f0395ab486682aaed989c98e03811de2833a672ce5a1e9b43529e',
+      'vendor/fonts/playfair-display-cyrillic-700-normal.woff2': '14a118b0bd75324c2d80959cfa10c0e068591d73dcf0fb11f2e778131fc8710d',
+      'vendor/fonts/playfair-display-latin-700-normal.woff2': '94e9c7642c4b32e1b7083e7393dc233a882035e3c8d67c50f80ffdc8b95be174',
+      'vendor/fonts/playfair-display-latin-ext-700-normal.woff2': '975777be037e837d09f24300f162f05ddb6b5a231f646e5ffb7f9ca058259e0b',
+      'vendor/fonts/russo-one-cyrillic-400-normal.woff2': '2ee5dcb991b98f5f8e73bc461085e749cd3c4786c1f3b6b1d34471bad822e9b1',
+      'vendor/fonts/russo-one-latin-400-normal.woff2': '7bb4f7c7d8be88c7deb8dd071de95376b7827729a522bd9826d26dd04248ae0a',
+      'vendor/fonts/russo-one-latin-ext-400-normal.woff2': 'b79c969a7d66a32a1beea489011dd858ba1a9a31a57f36f5abee691d0b1080f0'
+    }
+  }, {
+    id: 'emoji', icon: 'sparkles', bytes: 1999420, name: 'Эмодзи', size: '~1.9 МБ',
+    desc: 'Шрифт Noto Color Emoji (лицензия OFL-1.1). Эмодзи в подписях и наклейках выглядят одинаково на любом телефоне, а не так, как их рисует система. Подгружается, когда в тексте есть эмодзи; компонент нужен для работы без сети.',
+    files: ['vendor/fonts/noto-color-emoji-emoji-400-normal.woff2'],
+    sha: {
+      'vendor/fonts/noto-color-emoji-emoji-400-normal.woff2': '138d4015116a588597948a5e78764c70c5505261b63623f5e90231652e53595b'
+    }
   }];
   var abs = function (p) { return new URL(p, location.href).href; };
   /* Компоненты лежат в файловой системе сайта (OPFS, папка aspect-video-components), а не в кэше сайта: их не сносит обновление версии.

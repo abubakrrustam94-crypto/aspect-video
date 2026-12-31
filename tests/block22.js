@@ -1,4 +1,4 @@
-/* Тест v2.24.1: node tests/block22.js <папка-сайта> <папка-фикстур> <папка-результатов>
+/* Тест v2.25.0: node tests/block22.js <папка-сайта> <папка-фикстур> <папка-результатов>
    Запуск: ленивый английский словарь, отложенная проверка кодеков. */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => {
 }).listen(8799, async () => {
   const b = await chromium.launch(process.env.AV_CHROME ? { executablePath: process.env.AV_CHROME } : process.env.AV_CHANNEL ? { channel: process.env.AV_CHANNEL } : {});
   const ctx = await b.newContext({ viewport: { width: 390, height: 900 }, locale: 'ru-RU' });
-  await ctx.addInitScript(() => { try { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.24.1'); } catch (e) { /* ничего */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.25.0'); } catch (e) { /* ничего */ } });
   const pg = await ctx.newPage(); const errs = [];
   pg.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   const tab = t => pg.click(`#settingsTabs [data-tab="${t}"]`);
@@ -34,7 +34,7 @@ const srv = http.createServer((q, r) => {
     ok(await pg.evaluate(() => AVLang.get() === 'ru' && /Видео|Кадр/.test(document.querySelector('#settingsTabs').textContent)), 'обратно на русский');
     // браузер с английским языком: словарь грузится сам
     const c2 = await b.newContext({ viewport: { width: 390, height: 900 }, locale: 'en-US' });
-    await c2.addInitScript(() => { try { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.24.1'); } catch (e) { /* ничего */ } });
+    await c2.addInitScript(() => { try { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.25.0'); } catch (e) { /* ничего */ } });
     const p2 = await c2.newPage(); await p2.goto('http://localhost:8799/index.html'); await p2.waitForSelector('#uploadBtn');
     await p2.waitForFunction(() => AVLang.get() === 'en' && !!window.I18N_EN, null, { timeout: 8000 });
     await p2.waitForTimeout(400);

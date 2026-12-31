@@ -168,7 +168,17 @@
     updateNamePreview();
     updateEstimate();
   }
+  function fontCheck() {
+    var n = $('#capFontNote'); if (!n || !AV.ensureFonts) return;
+    var key = S.capFont;
+    if (!AV.FONT_FAMILIES[key]) { n.hidden = true; return; }
+    AV.ensureFonts([], key).then(function (ok) {
+      n.hidden = ok; if (!ok) n.textContent = 'Шрифт не загрузился. Скачайте компонент «Шрифты подписей» на вкладке «Компоненты» или подключитесь к сети. Пока рисуется обычный шрифт.';
+      drawSoon();
+    });
+  }
   function afterSet(k) {
+    if (k === 'capFont' || k === '*') fontCheck();
     if (k === '*') Q.forEach(function (it) { it.track = null; it.noFace = false; it.stab = null; });   // поворот у каждого видео свой и от наборов не меняется
     if (k === 'faceMode' || k === 'trackObj') Q.forEach(function (it) { it.track = null; it.noFace = false; });
     if (k === 'faceMode' && S.faceMode === 'tap' && S.faceTrack) toast('Нажмите на нужного человека в превью.');
@@ -424,6 +434,7 @@
   function endHold() { if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; } holding = false; }
   /* Перерисовка по требованию: при перетаскивании ползунка событий десятки в секунду, а кадр рисуем один раз за такт экрана. */
   var drawQ = 0, timeLbl = $('#timeLbl'), seekEl = $('#seek');
+  AV.onFonts = function () { drawSoon(); };
   function drawSoon() {
     if (drawQ) return;
     drawQ = requestAnimationFrame(function () { drawQ = 0; try { draw(); } catch (e) { logError(e, 'превью'); } });
@@ -1588,6 +1599,8 @@
     };
     var res, single = segs.length === 1 && group.length === 1;
     try {
+      var ftx = []; group.forEach(function (g) { (g.caps || []).forEach(function (c) { ftx.push(c.text); }); (g.marks || []).forEach(function (m) { if (m.emo) ftx.push(m.emo); }); });
+      if (!clip && AV.ensureFonts) await AV.ensureFonts(ftx, S.capFont);      // шрифты и эмодзи должны быть готовы до первого кадра
       if (fmt === 'mp4' && !AV.canWebCodecs()) throw new Error('NO_H264');
       if (fmt === 'webm' && typeof VideoEncoder === 'undefined') throw new Error('NO_VP9');
       res = await AV.exportMedia(common);

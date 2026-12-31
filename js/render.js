@@ -315,7 +315,10 @@
   /* caps: [{text,start,end}] в секундах исходника;
      st: { pos: 'top'|'mid'|'bot', size, color, box, look: 'classic'|'shadow'|'karaoke', font: 'sans'|'serif'|'mono', hi }
      «karaoke»: слово, которое звучит сейчас, подсвечивается. Время слов делится по длине слов внутри подписи (точных меток слов у подписей нет). */
-  var FONTS = { sans: '"Roboto Flex", system-ui, sans-serif', serif: 'Georgia, "Times New Roman", serif', mono: 'ui-monospace, "Roboto Mono", Menlo, Consolas, monospace' };
+  var EMO = ', "AV Emoji"';
+  var FONTS = { sans: '"Roboto Flex", "Noto Sans"' + EMO + ', system-ui, sans-serif', serif: 'Georgia, "Times New Roman", "Noto Sans"' + EMO + ', serif', mono: 'ui-monospace, "Roboto Mono", Menlo, Consolas, "Noto Sans"' + EMO + ', monospace',
+    montserrat: '"Montserrat", "Noto Sans"' + EMO + ', sans-serif', oswald: '"Oswald", "Noto Sans"' + EMO + ', sans-serif', playfair: '"Playfair Display", "Noto Sans"' + EMO + ', serif',
+    russo: '"Russo One", "Noto Sans"' + EMO + ', sans-serif', pacifico: '"Pacifico", "Noto Sans"' + EMO + ', cursive', caveat: '"Caveat", "Noto Sans"' + EMO + ', cursive' };
   function wordTimes(cues, t) {                         // для каждого слова: подсвечено ли сейчас и уже ли прозвучало
     var out = [];
     cues.forEach(function (c) {
@@ -334,6 +337,7 @@
     var texts = [], cues = [];
     for (var i = 0; i < caps.length; i++) if (t >= caps[i].start && t < caps[i].end && String(caps[i].text).trim()) { texts.push(caps[i].text); cues.push(caps[i]); }
     if (!texts.length) return;
+    if (AV.fontNeed) AV.fontNeed(texts, st.font);
     var short = Math.min(W, H), px = Math.max(10, short * (st.size / 100)), lh = px * 1.28, look = st.look || 'classic';
     ctx.save();
     ctx.font = '700 ' + px + 'px ' + (FONTS[st.font] || FONTS.sans);
@@ -415,7 +419,8 @@
       ctx.globalAlpha = al; ctx.translate(px * W, py * H); ctx.rotate(((m.rot || 0) + wob) * Math.PI / 180); ctx.scale(sc, sc);
       var sz = m.s * mn, lw = Math.max(3, mn * 0.009);
       if (m.type === 'emoji') {
-        ctx.font = Math.round(sz) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+        if (AV.fontNeed) AV.fontNeed([m.emo], null);
+        ctx.font = Math.round(sz) + 'px "AV Emoji","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(m.emo, 0, 0);
       } else {
         ctx.strokeStyle = m.color; ctx.fillStyle = m.color; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';

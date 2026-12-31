@@ -1236,4 +1236,9 @@ window.I18N_EN = {
   "В этом режиме частота кадров не выше 60.": "In this mode the frame rate is 60 at most.",
   "В исходном видео около ": "The source video has about ",
   " кадров/с не добавят плавности: кадры повторятся, а файл станет больше. Лучше выбрать ": " fps will not add smoothness: frames will repeat and the file will get bigger. Better choose ",
+  "Шрифты подписей": "Caption fonts",
+  "Эмодзи": "Emoji",
+  "Montserrat, Oswald, Playfair Display, Russo One, Pacifico, Caveat и Noto Sans (лицензия OFL-1.1). Подписи выглядят одинаково на любом телефоне, а Noto Sans рисует таджикские буквы ғ ӣ қ ӯ ҳ ҷ. Файлы подгружаются, когда нужны; компонент нужен, чтобы они работали без сети.": "Montserrat, Oswald, Playfair Display, Russo One, Pacifico, Caveat and Noto Sans (OFL-1.1 license). Captions look the same on any phone, and Noto Sans draws the Tajik letters ғ ӣ қ ӯ ҳ ҷ. The files load when needed; the component is needed to make them work offline.",
+  "Шрифт Noto Color Emoji (лицензия OFL-1.1). Эмодзи в подписях и наклейках выглядят одинаково на любом телефоне, а не так, как их рисует система. Подгружается, когда в тексте есть эмодзи; компонент нужен для работы без сети.": "The Noto Color Emoji font (OFL-1.1 license). Emoji in captions and stickers look the same on any phone instead of however the system draws them. It loads when the text has emoji; the component is needed to work offline.",
+  "Шрифт не загрузился. Скачайте компонент «Шрифты подписей» на вкладке «Компоненты» или подключитесь к сети. Пока рисуется обычный шрифт.": "The font did not load. Download the Caption fonts component on the Components tab or connect to the network. The usual font is used for now.",
 };

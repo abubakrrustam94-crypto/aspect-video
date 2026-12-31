@@ -3,7 +3,7 @@
 /* Защита от встраивания в чужую страницу (clickjacking): CSP через meta не умеет frame-ancestors, поэтому проверяем сами */
 if (window.top !== window.self) { document.documentElement.hidden = true; try { window.top.location.href = window.location.href; } catch (e) { /* браузер не разрешил, страница уже скрыта */ } }
 /* Aspect Studio Video — ядро: константы, настройки, журнал ошибок, уведомления. */
-const APP_VERSION = '2.24.1';
+const APP_VERSION = '2.25.0';
 const STORE_KEY = 'aspect-video-v1';
 const ERRLOG_KEY = 'aspect-video-errlog', ERRLOG_MAX = 30;
 const SEEN_KEY = 'aspect-video-seen', COUNT_KEY = 'aspect-video-count', THEME_KEY = 'aspect-video-theme', TAB_KEY = 'aspect-video-tab';
@@ -76,7 +76,7 @@ const SPEC = (() => {
     short: E([0, 480, 720, 1080, 1440, 2160]), fps: E([24, 30, 60, 120]), codec: E(['h264', 'hevc', 'av1']), quality: E([0.07, 0.12, 0.2]), target: N(0, 5000),
     wmType: E(['text', 'image']), wmColor: H, wmOpacity: N(10, 100), wmSize: N(2, 20), wmMargin: N(0, 15), wmAngle: N(-60, 60), wmSec: N(1, 30),
     wmPos: E(['tl', 't', 'tr', 'l', 'c', 'r', 'bl', 'b', 'br', 'tile']), wmWhen: E(['all', 'first']),
-    capPos: E(['top', 'mid', 'bot']), capSize: N(2, 12), capColor: H, capHi: H, capLook: E(['classic', 'shadow', 'karaoke']), capFont: E(['sans', 'serif', 'mono']), cropZoom: N(1, 3), musicVol: N(0, 200),
+    capPos: E(['top', 'mid', 'bot']), capSize: N(2, 12), capColor: H, capHi: H, capLook: E(['classic', 'shadow', 'karaoke']), capFont: E(['sans', 'serif', 'mono', 'montserrat', 'oswald', 'playfair', 'russo', 'pacifico', 'caveat']), cropZoom: N(1, 3), musicVol: N(0, 200),
     colBright: N(-50, 50), colContrast: N(-50, 50), colSat: N(-100, 100), colWarm: N(-50, 50), colFilter: E(['none', 'bw', 'sepia', 'vivid', 'cool', 'warm', 'fade']),
     transition: E(['none', 'dip', 'flash', 'wipe', 'slide']), transDur: N(0.2, 2),
     pipPos: E(['tl', 'tr', 'bl', 'br']), pipSize: N(10, 60), pipStart: N(0, 120), voiceVol: N(0, 200),
