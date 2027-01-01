@@ -1,0 +1,2 @@
+Vosk small streaming zipformer (русский), alphacep/vosk-model-small-streaming-ru, Apache License 2.0, © Alpha Cephei; модель в формате sherpa-onnx (int8), релиз k2-fsa/sherpa-onnx «asr-models», sherpa-onnx-streaming-zipformer-small-ru-vosk-int8-2025-08-16. Не изменена.
+Движок: sherpa-onnx 2.0.4 (Apache-2.0, © k2-fsa): sherpa-glue.js / sherpa-glue.wasm — sherpa-onnx-wasm-nodejs.{js,wasm}; в .js убрана проверка «только Node». asr.js — sherpa-onnx-asr.js в обёртке под браузер. path-shim.js — наш код.

@@ -403,6 +403,20 @@
       'vendor/sherpa/seg.int8.onnx': 'd582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d',
       'vendor/sherpa/campplus.onnx': '98daf9bcf1c8abf3db374fec4c27a5eda7c58705bb3f180d057b085a72a88bb5'
     }
+  }, {
+    id: 'vosk', icon: 'activity', bytes: 45289308, name: 'Русский: Vosk', size: '~43.2 МБ',
+    desc: 'Быстрое офлайн-распознавание русской речи для подписей (модель Vosk small, Apache-2.0, движок sherpa-onnx). Включается кнопкой «Русский (Vosk)» в блоке подписей. Только русский язык.',
+    files: ['vendor/vosk/path-shim.js', 'vendor/vosk/sherpa-glue.js', 'vendor/vosk/asr.js', 'vendor/vosk/sherpa-glue.wasm', 'vendor/vosk/encoder.int8.onnx', 'vendor/vosk/decoder.onnx', 'vendor/vosk/joiner.int8.onnx', 'vendor/vosk/tokens.txt'],
+    sha: {
+      'vendor/vosk/path-shim.js': 'b7105f9ff7d289b64d4b29006c884119aca2e99fe0756f779b4bfbcdcf502920',
+      'vendor/vosk/sherpa-glue.js': '910f9579457bfbd3cf0a622b5bf69a6806ce90abc3a702af32819a59c9dccc36',
+      'vendor/vosk/asr.js': '8f199935c7a5b4ac8e474c3033d8079029a15ea2138f986812e8ad223ff0d33e',
+      'vendor/vosk/sherpa-glue.wasm': '9c3a0caf3091c02b0027c5dfae4253bf9acecee3cd239008a46c0d6afe700b6a',
+      'vendor/vosk/encoder.int8.onnx': 'e0db705e94ec35d803b1df4f40cda23d064e1142977c80ab288430b109777a9d',
+      'vendor/vosk/decoder.onnx': '89b3088a9e20e1ef7f2e85ce1a3478afe6a9c4ac57369cabcc4beb8e95328ea0',
+      'vendor/vosk/joiner.int8.onnx': 'b55784b071ab7512eab4c7c44e4f5478284ef33c83562cc6a249b972515a31e5',
+      'vendor/vosk/tokens.txt': '93bbbc0bae6b78c0bbb743d4aa9fded3bb5ff3aac5f0200e3a769a5a05e0fdf6'
+    }
   }];
   var abs = function (p) { return new URL(p, location.href).href; };
   /* Компоненты лежат в файловой системе сайта (OPFS, папка aspect-video-components), а не в кэше сайта: их не сносит обновление версии.

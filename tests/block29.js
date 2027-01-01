@@ -1,4 +1,4 @@
-/* Тест v2.27.0: node tests/block29.js <папка-сайта> <папка-фикстур> <папка-результатов>
+/* Тест v2.28.0: node tests/block29.js <папка-сайта> <папка-фикстур> <папка-результатов>
    Формат MP3 (только звук), готовая музыка, звуки на переходах и при появлении наклеек. */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');

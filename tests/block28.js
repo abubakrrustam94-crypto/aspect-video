@@ -1,4 +1,4 @@
-/* Тест v2.27.0: node tests/block28.js <папка-сайта> <папка-фикстур> <папка-результатов>
+/* Тест v2.28.0: node tests/block28.js <папка-сайта> <папка-фикстур> <папка-результатов>
    Шрифты подписей (Noto Sans, Montserrat, Oswald, Playfair, Russo One, Pacifico, Caveat) и шрифт эмодзи: подгрузка, рисование, сохранение, запасной вариант без файлов. */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -24,7 +24,7 @@ const srv = http.createServer((q, r) => {
     await pg.goto('http://localhost:8787/index.html'); await pg.waitForSelector('#uploadBtn');
     await open('tone.webm'); await tab('components'); await pg.waitForFunction(() => document.querySelectorAll('#compList .comp-card').length >= 3);
     const names = await pg.$$eval('#compList .comp-title b', e => e.map(x => x.textContent));
-    ok(names.length === 17 && names.includes('Шрифты подписей') && names.includes('Эмодзи'), 'в списке 15 компонентов, есть «Шрифты подписей» и «Эмодзи»: ' + names.slice(-5));
+    ok(names.length === 18 && names.includes('Шрифты подписей') && names.includes('Эмодзи'), 'в списке 15 компонентов, есть «Шрифты подписей» и «Эмодзи»: ' + names.slice(-5));
     // эмодзи: цветные пиксели до и после подгрузки шрифта
     const emo = () => pg.evaluate(() => {
       const c = document.createElement('canvas'); c.width = c.height = 120; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 120, 120);

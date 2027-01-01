@@ -288,8 +288,49 @@
     return wordsToCaps(r.words || [], start).filter(function (c) { return c.text && /[\p{L}\p{N}]/u.test(c.text); });
   }
 
+  /* русское распознавание: Vosk small на sherpa-onnx (компонент «Русский: Vosk») */
+  var vw = null, vSeq = 0, vWait = new Map(), vProg = null;
+  AV.stopVosk = function () { if (vw) { vw.terminate(); vw = null; } vWait.forEach(function (k) { k.rej(new Error('abort')); }); vWait.clear(); };
+  async function transcribeVosk(file, dur, start, end, opt) {
+    var signal = opt.signal, prog = opt.onProgress || function () {}, C = '«Русский: Vosk»';
+    if (opt.lang && opt.lang !== 'ru') throw new Error('Эта модель понимает только русский. Выберите язык «Русский» или другую модель.');
+    if (end - start > MAX_SEC) throw new Error('Распознаю не больше 20 минут за раз. Выбери фрагмент короче (начало и конец у видео).');
+    if (signal) signal.addEventListener('abort', AV.stopVosk);
+    prog(0, 'Читаю звук…');
+    var au = await AV.openAudio(file, dur, {});
+    if (!au || !au.open) throw new Error((au && au.reason) || 'В видео нет звука или его не удалось прочитать.');
+    var audio = await readMono(au, start, end, signal);
+    if (signal && signal.aborted) throw new Error('abort');
+    prog(0.03, 'Загружаю модель…');
+    var wasm = await getBuf('vendor/vosk/sherpa-glue.wasm', 'движок', C), enc = await getBuf('vendor/vosk/encoder.int8.onnx', 'модель', C),
+        dec = await getBuf('vendor/vosk/decoder.onnx', 'модель', C), join = await getBuf('vendor/vosk/joiner.int8.onnx', 'модель', C), tok = await getBuf('vendor/vosk/tokens.txt', 'словарь', C);
+    if (signal && signal.aborted) throw new Error('abort');
+    AV.stopVosk();
+    if (typeof Worker === 'undefined') throw new Error('В этом браузере нет фоновых потоков.');
+    var w = new Worker('js/vosk-worker.js'); vw = w;
+    w.onmessage = function (e) {
+      var k = vWait.get(e.data.id); if (!k) return;
+      if (e.data.progress !== undefined) { vProg && vProg(e.data.progress); return; }
+      vWait.delete(e.data.id); e.data.ok ? k.res(e.data) : k.rej(new Error(e.data.error));
+    };
+    w.onerror = function (e) { e.preventDefault(); vWait.forEach(function (k) { k.rej(new Error('Не запустилось распознавание' + (e && e.message ? ' (' + e.message + ')' : '') + '.')); }); vWait.clear(); };
+    vProg = function (f) { prog(0.08 + 0.9 * f, 'Распознаю: ' + Math.round(f * audio.length / TR) + ' с из ' + Math.round(audio.length / TR)); };
+    var r;
+    try {
+      r = await new Promise(function (res, rej) { var id = ++vSeq; vWait.set(id, { res: res, rej: rej }); w.postMessage({ id: id, wasm: wasm, enc: enc, dec: dec, join: join, tokens: tok, audio: audio }, [wasm, enc, dec, join, tok, audio.buffer]); });
+    } finally { vProg = null; AV.stopVosk(); }
+    prog(1, 'Готово');
+    var caps = wordsToCaps(r.words || [], start).reduce(function (o, c) {      // одинокое слово в конце не отрываем от предыдущей подписи
+      var l = o[o.length - 1];
+      if (l && c.text.indexOf(' ') < 0 && c.start - l.end < 0.5 && (l.text + ' ' + c.text).length <= 60) { l.text += ' ' + c.text; l.end = c.end; } else o.push(c);
+      return o;
+    }, []);
+    return caps.map(function (c) { c.text = c.text.charAt(0).toUpperCase() + c.text.slice(1); return c; }).filter(function (c) { return /[\p{L}\p{N}]/u.test(c.text); });
+  }
+
   AV.transcribe = async function (file, dur, start, end, opt) {
     opt = opt || {};
+    if (opt.engine === 'vosk') return transcribeVosk(file, dur, start, end, opt);
     if (opt.engine === 'tiny') return transcribeTiny(file, dur, start, end, opt);
     var signal = opt.signal, prog = opt.onProgress || function () {};
     if (end - start > MAX_SEC) throw new Error('Распознаю не больше 20 минут за раз. Выбери фрагмент короче (начало и конец у видео).');

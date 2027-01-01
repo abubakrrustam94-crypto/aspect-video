@@ -3,7 +3,7 @@
 /* Защита от встраивания в чужую страницу (clickjacking): CSP через meta не умеет frame-ancestors, поэтому проверяем сами */
 if (window.top !== window.self) { document.documentElement.hidden = true; try { window.top.location.href = window.location.href; } catch (e) { /* браузер не разрешил, страница уже скрыта */ } }
 /* Aspect Studio Video — ядро: константы, настройки, журнал ошибок, уведомления. */
-const APP_VERSION = '2.27.0';
+const APP_VERSION = '2.28.0';
 const STORE_KEY = 'aspect-video-v1';
 const ERRLOG_KEY = 'aspect-video-errlog', ERRLOG_MAX = 30;
 const SEEN_KEY = 'aspect-video-seen', COUNT_KEY = 'aspect-video-count', THEME_KEY = 'aspect-video-theme', TAB_KEY = 'aspect-video-tab';
@@ -80,7 +80,7 @@ const SPEC = (() => {
     colBright: N(-50, 50), colContrast: N(-50, 50), colSat: N(-100, 100), colWarm: N(-50, 50), colFilter: E(['none', 'bw', 'sepia', 'vivid', 'cool', 'warm', 'fade']),
     transition: E(['none', 'dip', 'flash', 'wipe', 'slide']), transDur: N(0.2, 2),
     pipPos: E(['tl', 'tr', 'bl', 'br']), pipSize: N(10, 60), pipStart: N(0, 120), voiceVol: N(0, 200),
-    stab: E([0, 1, 2]), format: E(['mp4', 'webm', 'gif', 'mp3']), faceMode: E(['largest', 'left', 'right', 'center', 'tap']), asrEngine: E(['whisper', 'tiny']), lang: E(['auto', 'ru', 'en']),
+    stab: E([0, 1, 2]), format: E(['mp4', 'webm', 'gif', 'mp3']), faceMode: E(['largest', 'left', 'right', 'center', 'tap']), asrEngine: E(['whisper', 'tiny', 'vosk']), lang: E(['auto', 'ru', 'en']),
     wmText: T(100), nameTpl: T(120), mTitle: T(120)
   };
 })();

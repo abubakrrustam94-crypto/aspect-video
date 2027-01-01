@@ -742,7 +742,7 @@
   $('#capAuto').addEventListener('click', async function () {
     var it = item(); if (!it || busy) { if (!it) toast('Сначала выберите видео.'); return; }
     capAbort = new AbortController(); setBusy(true); showProgress(true); setProgress('Распознаю речь', 0, 'Подготовка…'); lockOn();
-    var title = S.asrEngine === 'tiny' ? 'Распознаю речь (TinyASR)' : 'Распознаю речь';
+    var title = S.asrEngine === 'tiny' ? 'Распознаю речь (TinyASR)' : S.asrEngine === 'vosk' ? 'Распознаю речь (Vosk)' : 'Распознаю речь';
     try {
       var list = await AV.transcribe(it.file, it.dur, it.start, it.end, { lang: $('#capLang').value, engine: S.asrEngine, signal: capAbort.signal, onProgress: function (f, t) { setProgress(title, f, t); },
         onLang: function (l, why) {
