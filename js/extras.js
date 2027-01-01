@@ -381,6 +381,28 @@
       'vendor/sounds/swish.mp3': '82ae56eefe73f52f3cf1c21d52501ccb3186ed8807a984991e84baf6945b4f0e',
       'vendor/sounds/whoosh.mp3': '86415d58e4f020734e7152c1f712899db8a192bc3207cec0af4ff35563ab5142'
     }
+  }, {
+    id: 'yamnet', icon: 'activity', bytes: 28046227, name: 'Музыка и речь', size: '~26.7 МБ',
+    desc: 'Находит в ролике музыку и речь (нейросеть YAMNet от Google, лицензия Apache-2.0). Нужен для «Не вырезать музыку» в блоке «Тишина». Работает на устройстве.',
+    files: ['vendor/mediapipe/audio_bundle.mjs', 'vendor/mediapipe/wasm/audio_wasm_internal.js', 'vendor/mediapipe/wasm/audio_wasm_internal.wasm', 'vendor/mediapipe/yamnet.tflite'],
+    sha: {
+      'vendor/mediapipe/audio_bundle.mjs': '89e8706ed169753d0bf3aa21b368ed9ad617aa010b3ed73f6264ae97ecaeda61',
+      'vendor/mediapipe/wasm/audio_wasm_internal.js': '5f5b88294e33ebb77780880e04921863fa8b5f0540fc7b4fed2e253a7d54cd03',
+      'vendor/mediapipe/wasm/audio_wasm_internal.wasm': 'b5fe7c323bcb6b4d647d1f74e068dd963b8237d76d82ac510a47a2b1889d5a44',
+      'vendor/mediapipe/yamnet.tflite': '4d8b4a53282dc83ef04e3e7dbc4fbc98082e34e44ed798e16c3a0cdd4c584faf'
+    }
+  }, {
+    id: 'speakers', icon: 'user', bytes: 47804146, name: 'Говорящие', size: '~45.6 МБ',
+    desc: 'Отличает голоса друг от друга и красит подписи по говорящим. Нейросети pyannote (MIT) и CAM++ (Apache-2.0), движок sherpa-onnx (Apache-2.0). Работает на устройстве.',
+    files: ['vendor/sherpa/path-shim.js', 'vendor/sherpa/sherpa-glue.js', 'vendor/sherpa/diarization.js', 'vendor/sherpa/sherpa-glue.wasm', 'vendor/sherpa/seg.int8.onnx', 'vendor/sherpa/campplus.onnx'],
+    sha: {
+      'vendor/sherpa/path-shim.js': 'b7105f9ff7d289b64d4b29006c884119aca2e99fe0756f779b4bfbcdcf502920',
+      'vendor/sherpa/sherpa-glue.js': '910f9579457bfbd3cf0a622b5bf69a6806ce90abc3a702af32819a59c9dccc36',
+      'vendor/sherpa/diarization.js': '1d77fa7d249b527ba6ba7b7a7fa0aa1eeb081af54e98b7efcbb92e5a2462d43a',
+      'vendor/sherpa/sherpa-glue.wasm': '9c3a0caf3091c02b0027c5dfae4253bf9acecee3cd239008a46c0d6afe700b6a',
+      'vendor/sherpa/seg.int8.onnx': 'd582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d',
+      'vendor/sherpa/campplus.onnx': '98daf9bcf1c8abf3db374fec4c27a5eda7c58705bb3f180d057b085a72a88bb5'
+    }
   }];
   var abs = function (p) { return new URL(p, location.href).href; };
   /* Компоненты лежат в файловой системе сайта (OPFS, папка aspect-video-components), а не в кэше сайта: их не сносит обновление версии.

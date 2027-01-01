@@ -41,7 +41,7 @@
       if (!x || typeof x.name !== 'string' || typeof x.size !== 'number') continue;
       var num = function (v) { return typeof v === 'number' && isFinite(v) && v >= 0 ? v : null; };
       var caps = Array.isArray(x.caps) ? x.caps.filter(function (c) { return c && typeof c.text === 'string' && num(c.start) !== null && num(c.end) !== null; })
-        .slice(0, 500).map(function (c) { return { text: c.text.slice(0, 200), start: c.start, end: c.end }; }) : [];
+        .slice(0, 500).map(function (c) { var o = { text: c.text.slice(0, 200), start: c.start, end: c.end }; if (Number.isInteger(c.spk) && c.spk >= 0 && c.spk < 20) o.spk = c.spk; return o; }) : [];
       var cuts = Array.isArray(x.cuts) ? x.cuts.filter(function (c) { return Array.isArray(c) && num(c[0]) !== null && num(c[1]) !== null && c[1] > c[0]; }).slice(0, 500).map(function (c) { return [c[0], c[1]]; }) : null;
       var spd = Array.isArray(x.spd) ? x.spd.filter(function (r) { return r && num(r.start) !== null && num(r.end) !== null && r.end > r.start && num(r.speed) !== null && r.speed >= 0.1 && r.speed <= 8; })
         .slice(0, 100).map(function (r) { return { start: r.start, end: r.end, speed: r.speed }; }) : [];

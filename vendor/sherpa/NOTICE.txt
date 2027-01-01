@@ -1,0 +1,3 @@
+sherpa-onnx 2.0.4 (npm sherpa-onnx, Apache License 2.0, © k2-fsa): sherpa-glue.js и sherpa-glue.wasm — sherpa-onnx-wasm-nodejs.{js,wasm}; в .js убрана проверка «только Node» (NODERAWFS), остальное без изменений. diarization.js — sherpa-onnx-speaker-diarization.js в обёртке под браузер. path-shim.js — наш код.
+seg.int8.onnx — pyannote-segmentation-3.0 (MIT, © CNRS), конвертация sherpa-onnx, int8.
+campplus.onnx — 3D-Speaker CAM++ (Apache-2.0, © Alibaba), модель из релизов sherpa-onnx (speaker-recongition-models).

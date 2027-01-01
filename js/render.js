@@ -337,6 +337,7 @@
     var texts = [], cues = [];
     for (var i = 0; i < caps.length; i++) if (t >= caps[i].start && t < caps[i].end && String(caps[i].text).trim()) { texts.push(caps[i].text); cues.push(caps[i]); }
     if (!texts.length) return;
+    if (st.spk && typeof cues[0].spk === 'number' && AV.SPK_COLORS) st = Object.assign({}, st, { color: AV.SPK_COLORS[cues[0].spk % AV.SPK_COLORS.length] });
     if (AV.fontNeed) AV.fontNeed(texts, st.font);
     var short = Math.min(W, H), px = Math.max(10, short * (st.size / 100)), lh = px * 1.28, look = st.look || 'classic';
     ctx.save();

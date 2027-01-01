@@ -61,6 +61,10 @@ DeepFilterNet3 (https://github.com/Rikorose/DeepFilterNet, сборка для �
 
 Формат MP3 сохраняет только звук (кодировщик lamejs, LGPL-3.0, лицензия лежит в `vendor/lamejs/`). Готовые дорожки в `vendor/music/` и звуки в `vendor/sounds/` созданы программно скриптом `tools/gen-sounds.py`, лицензия CC0.
 
+## Музыка и говорящие
+
+Компонент «Музыка и речь» (YAMNet через MediaPipe Tasks Audio, Apache-2.0) нужен переключателю «Не вырезать музыку». Компонент «Говорящие» (sherpa-onnx, pyannote-segmentation-3.0 под MIT, 3D-Speaker CAM++ под Apache-2.0) определяет голоса в подписях. Большие файлы: `sh tools/get-mediapipe.sh`, `sh tools/get-sherpa.sh`. Тексты лицензий и пометки об изменениях лежат рядом с файлами (`vendor/mediapipe/`, `vendor/sherpa/`).
+
 ## Лицензия
 
 Код сайта распространяется по лицензии **GNU GPL версии 3 или новее** (GPL-3.0-or-later), полный текст в файле `LICENSE`. Это выбор автора: все сторонние части ниже совместимы с GPL-3.0. Исходный код открыт: https://github.com/abubakrrustam94-crypto/aspect-video
@@ -72,6 +76,9 @@ DeepFilterNet3 (https://github.com/Rikorose/DeepFilterNet, сборка для �
 | TinyASR (движок, модели распознавания и языка) | `vendor/tinyasr/` | Apache-2.0 (`vendor/tinyasr/LICENSE`) |
 | Silero VAD | `vendor/tinyasr/silero_vad.onnx.gz` | MIT |
 | DeepFilterNet3 (шумоподавление) | `vendor/deepfilter/` | MIT или Apache-2.0 |
+| MediaPipe Tasks Audio, YAMNet (музыка и речь) | `vendor/mediapipe/` | Apache-2.0 (`vendor/mediapipe/LICENSE-Apache-2.0.txt`) |
+| sherpa-onnx, CAM++ (говорящие) | `vendor/sherpa/` | Apache-2.0 |
+| pyannote-segmentation-3.0 | `vendor/sherpa/seg.int8.onnx` | MIT (`vendor/sherpa/LICENSE-pyannote-MIT.txt`) |
 | piper-phonemize, onnxruntime-web (озвучка) | `vendor/piper/` | MIT |
 | espeak-ng (внутри piper-phonemize) | `vendor/piper/piper_phonemize.*` | GPL-3.0 или новее |
 | Голос Piper en_US-lessac-medium | `vendor/piper/en_US-lessac-medium.*` | данные Blizzard 2013, условия в `vendor/piper/NOTICE.md` |

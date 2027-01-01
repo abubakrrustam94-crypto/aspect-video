@@ -97,7 +97,7 @@
       stab: S.stab && stabOk(it) ? it.stab : null,
       caps: it.caps && it.caps.length ? it.caps : null,
       marks: it.marks && it.marks.length ? it.marks : null,
-      capStyle: { pos: S.capPos, size: S.capSize, color: S.capColor, box: S.capBox, look: S.capLook, font: S.capFont, hi: S.capHi },
+      capStyle: { pos: S.capPos, size: S.capSize, color: S.capColor, box: S.capBox, look: S.capLook, font: S.capFont, hi: S.capHi, spk: S.capSpkColor },
       zoom: S.mode === 'crop' ? S.cropZoom : 1,
       grade: gradeObj(),
       pip: pipLive(),
@@ -695,7 +695,7 @@
   /* ---------- подписи и субтитры ---------- */
   function renderCaps() {
     var it = item(), box = $('#capList'); box.replaceChildren();
-    $('#capClear').disabled = !it || !it.caps.length;
+    $('#capClear').disabled = !it || !it.caps.length; $('#capSpk').disabled = !it || !it.caps.length; $('#capSpkClear').disabled = !it || !it.caps.some(function (c) { return typeof c.spk === 'number'; });
     if (!it) return;
     it.caps.sort(function (a, b) { return a.start - b.start; });
     it.caps.forEach(function (c, i) {
@@ -710,6 +710,7 @@
       }
       var del = el('button', 'q-x', '✕'); del.type = 'button'; del.setAttribute('aria-label', 'Убрать подпись ' + (i + 1));
       del.addEventListener('click', function () { it.caps.splice(i, 1); renderCaps(); draw(); });
+      if (typeof c.spk === 'number' && AV.SPK_COLORS) { row.style.borderLeft = '4px solid ' + AV.SPK_COLORS[c.spk % AV.SPK_COLORS.length]; row.title = 'Говорящий ' + (c.spk + 1); }
       row.append(tx, num(c.start, 'Начало подписи', 'start'), num(c.end, 'Конец подписи', 'end'), del);
       box.appendChild(row);
     });
@@ -772,6 +773,28 @@
       if (err && err.message === 'abort') toast('Перевод остановлен.');
       else { logError(err, 'перевод подписей'); toast('Не получилось: ' + ((err && err.message) || err), true); }
     } finally { AV.stopTranslate(); capAbort = null; lockOff(); showProgress(false); setBusy(false); }
+  });
+  /* говорящие: нейросеть на устройстве отделяет голоса, подписям ставится номер говорящего */
+  $('#capSpk').addEventListener('click', async function () {
+    var it = item(); if (!it || busy) { if (!it) toast('Сначала выберите видео.'); return; }
+    if (!it.caps.length) { toast('Сначала добавьте подписи: распознайте речь или загрузите файл.'); return; }
+    capAbort = new AbortController(); setBusy(true); showProgress(true); setProgress('Определяю говорящих', 0, 'Подготовка…'); lockOn();
+    try {
+      var from = Math.max(it.start, Math.min.apply(null, it.caps.map(function (c) { return c.start; }))), to = Math.min(it.end, Math.max.apply(null, it.caps.map(function (c) { return c.end; })));
+      var r = await AV.detectSpeakers(it.file, it.dur, from, Math.max(from + 1, to), { num: parseInt($('#spkNum').value, 10) || 0, signal: capAbort.signal });
+      var n = AV.assignSpeakers(it.caps, r.segs);
+      if (r.count > 1) set('capSpkColor', true);
+      renderCaps(); draw();
+      $('#capSpkNote').textContent = 'Найдено голосов: ' + r.count + '. Подписей помечено: ' + n + '. Если подписи перепутаны, укажите число говорящих вручную и повторите.';
+      toast('Говорящих: ' + r.count + (r.count < 2 ? '. Один голос, цвета не нужны.' : '. У подписей теперь свой цвет у каждого.'));
+    } catch (err) {
+      if (err && err.message === 'abort') toast('Остановлено.');
+      else { logError(err, 'говорящие'); toast('Не получилось: ' + ((err && err.message) || err), true); }
+    } finally { if (AV.stopSpeakers) AV.stopSpeakers(); capAbort = null; lockOff(); showProgress(false); setBusy(false); }
+  });
+  $('#capSpkClear').addEventListener('click', function () {
+    var it = item(); if (!it) return;
+    it.caps.forEach(function (c) { delete c.spk; }); renderCaps(); draw(); toast('Метки говорящих убраны.');
   });
   $('#capTrBack').addEventListener('click', function () {
     var it = item(); if (!it) return;
@@ -1413,12 +1436,20 @@
     var vadTry = S.silSpeech && AV.vadIntervals                     // детектор Silero (компонент «Язык и речь»), если он скачан
       ? AV.vadIntervals(it.file, it.dur, it.start, it.end, { minSilence: 0.7 }).then(function (v) { return clip(v); }, function () { return null; }).finally(function () { AV.stopLid(); })
       : Promise.resolve(null);
+    var musSecs = 0;
     vadTry.then(function (vadIv) {
-      return soundOf(it).then(function (an) { return [an, vadIv]; });
+      if (!(S.silSpeech && S.silMusic && AV.soundKinds)) return [vadIv, null];
+      s.textContent = 'Ищу музыку…';
+      return AV.soundKinds(it.file, it.dur, it.start, it.end, {}).then(function (k) { return [vadIv, clip(k.music)]; }, function (e) { toast((e && e.message) || 'Музыку найти не удалось.', true); return [vadIv, null]; });
+    }).then(function (two) {
+      return soundOf(it).then(function (an) { return [an, two[0], two[1]]; });
     }).then(function (pair) {
       var an = pair[0], iv, usedVad = false;
       if (pair[1] && pair[1].length) { iv = pair[1]; usedVad = true; }
       else iv = clip((S.silSpeech ? AV.speechIntervals : AV.soundIntervals)(an, 0.7, 0.12));
+      if (pair[2] && pair[2].length) {                    // музыку оставляем: объединяем её куски с речью
+        iv = AV.mergeIv(iv.concat(pair[2]), 0.7); musSecs = pair[2].reduce(function (n, x) { return n + x[1] - x[0]; }, 0);
+      }
       if (!iv.length && S.silSpeech) {                  // речи нет (музыка, шум): ищем по громкости, как раньше
         iv = clip(AV.soundIntervals(an, 0.7, 0.12));
         if (iv.length) toast('Речи не нашлось, паузы ищу по громкости.');
@@ -1431,6 +1462,7 @@
       var saved = before - srcDur(it);
       s.textContent = saved < 0.2 ? 'Тишины не нашлось, ролик остался как был.' : it.cuts ? '' : 'Убрано по краям: ' + fmtTime(saved) + '.';
       if (usedVad && saved >= 0.2) toast('Речь найдена детектором Silero.');
+      if (musSecs >= 1) toast('Музыку оставил: ' + fmtTime(musSecs) + '.');
       if (it.cuts) updateSilStatus();
     }).catch(function (e) {
       s.textContent = (e && e.message) || 'Не удалось разобрать звук.';

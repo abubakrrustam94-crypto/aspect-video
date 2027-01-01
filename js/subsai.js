@@ -168,6 +168,13 @@
     return iv.map(function (x) { return [Math.max(start, x[0]), Math.min(end, x[1])]; });
   };
 
+  /* звук отрезка видео → Float32Array 16 кГц моно (для «Музыка и речь» и «Говорящие» в js/speakers.js) */
+  AV.mono16 = async function (file, dur, start, end, signal) {
+    var au = await AV.openAudio(file, dur, {});
+    if (!au || !au.open) throw new Error((au && au.reason) || 'В видео нет звука или его не удалось прочитать.');
+    return readMono(au, start, end, signal);
+  };
+
   /* ---------- перевод подписей (Bergamot + модели Firefox Translations, компоненты «Перевод …») ---------- */
   var TR_MODELS = { 'en>ru': ['enru'], 'ru>en': ['ruen'], 'en>uk': ['enuk'], 'ru>uk': ['ruen', 'enuk'] };      // ru>uk идёт через английский
   var TR_NAMES = { enru: 'Перевод: английский → русский', ruen: 'Перевод: русский → английский', enuk: 'Перевод: английский → украинский' };

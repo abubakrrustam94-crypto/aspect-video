@@ -1,0 +1,3 @@
+MediaPipe Tasks Audio 1.5.0 (npm @mediapipe/tasks-audio), Apache License 2.0, © Google LLC. Файлы не изменены: audio_bundle.mjs, wasm/audio_wasm_internal.{js,wasm}.
+Модель yamnet.tflite — YAMNet (MediaPipe Audio Classifier, float32), Apache License 2.0, © Google LLC; не изменена.
+Полный перечень сторонних лицензий MediaPipe — в файле NOTICE пакета @mediapipe/tasks-audio (npm).

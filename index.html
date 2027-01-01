@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="av-version" content="2.26.0">
+<meta name="av-version" content="2.27.0">
 <meta name="theme-color" content="#0f0f14">
 <meta name="description" content="Меняет формат видео без обрезки: Reels, Shorts, пост 4:5, YouTube. Всё работает в браузере, видео никуда не загружается.">
 <title>Aspect Studio Video</title>
@@ -476,6 +476,8 @@
           <button type="button" class="btn btn-outlined btn-sm" id="silReset">Вернуть</button>
         </div>
         <label class="switch" style="margin-top:12px"><input type="checkbox" data-key="silSpeech"><span class="track"></span><span>Только речь (точнее)</span></label>
+        <label class="switch" style="margin-top:8px"><input type="checkbox" data-key="silMusic"><span class="track"></span><span>Не вырезать музыку</span></label>
+        <p class="note">Куски, где играет музыка, остаются, даже если в них нет голоса. Работает вместе с «Только речь». Нужен компонент «Музыка и речь» на вкладке «Компоненты».</p>
         <p class="note">С этим режимом шум и музыка считаются паузой, остаётся только голос. Для роликов с музыкой выключите. Если скачан компонент «Язык и речь», речь ищет детектор Silero: он точнее отделяет голос от музыки и шума.</p>
         <p class="note" id="silStatus">Ищет места, где нет звука, и убирает их. Паузы короче 0,7 с остаются.</p>
       </section>
@@ -640,6 +642,18 @@
           <button type="button" class="btn btn-outlined btn-sm" id="capTrBack">Вернуть оригинал</button>
         </div>
         <p class="note" id="capTrNote">Перевод идёт на устройстве, текст никуда не отправляется. Нужен компонент «Перевод» на вкладке «Компоненты». Есть английский ↔ русский, английский → украинский и русский → украинский (через английский). Подписи переводятся по одной, поэтому проверь результат.</p>
+        <div class="row" style="margin:14px 0 0" id="capSpkRow">
+          <label class="field-label" for="spkNum" style="margin:0">Говорящие</label>
+          <select id="spkNum" class="select" aria-label="Сколько говорящих">
+            <option value="0">Сколько — определить сам</option><option value="2">Двое</option><option value="3">Трое</option><option value="4">Четверо</option><option value="5">Пятеро</option>
+          </select>
+        </div>
+        <div class="row" style="margin:8px 0 0">
+          <button type="button" class="btn btn-tonal btn-sm" id="capSpk">Определить говорящих</button>
+          <button type="button" class="btn btn-outlined btn-sm" id="capSpkClear">Сбросить</button>
+        </div>
+        <label class="switch" style="margin-top:10px"><input type="checkbox" data-key="capSpkColor"><span class="track"></span><span>Свой цвет подписи у каждого говорящего</span></label>
+        <p class="note" id="capSpkNote">Нейросеть на устройстве отличает голоса и помечает подписи: у каждого говорящего свой цвет. Нужны подписи и компонент «Говорящие». Ролики до 15 минут, на телефоне это может занять несколько минут.</p>
         <input type="file" id="capFile" accept=".srt,.vtt,text/vtt,text/plain" hidden>
         <div class="caps" id="capList" role="list"></div>
         <div class="stack" style="margin-top:14px">
@@ -999,6 +1013,7 @@
 <script src="js/subsai.js"></script>
 <script src="js/tts.js"></script>
 <script src="js/fonts.js"></script>
+<script src="js/speakers.js"></script>
 <script src="js/local.js"></script>
 <script src="js/export.js"></script>
 <script src="js/app.js"></script>
