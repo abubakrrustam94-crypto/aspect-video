@@ -1,4 +1,4 @@
-/* Тест v2.30.0: воспроизведение. node tests/block13.js <папка-сайта> <папка-фикстур>
+/* Тест v2.31.0: воспроизведение. node tests/block13.js <папка-сайта> <папка-фикстур>
    Кадры превью должны меняться при игре, даже если браузер не присылает кадры (requestVideoFrameCallback молчит). */
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const [root, fx] = process.argv.slice(2);
@@ -8,7 +8,7 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const errs = [];
   async function run(name, init) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 900 } });
-    await ctx.addInitScript(() => { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.30.0'); });
+    await ctx.addInitScript(() => { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.31.0'); });
     if (init) await ctx.addInitScript(init);
     const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('http://localhost:8795/index.html'); await pg.waitForSelector('#uploadBtn');

@@ -1,4 +1,4 @@
-/* Тест v2.30.0: node tests/block28.js <папка-сайта> <папка-фикстур> <папка-результатов>
+/* Тест v2.31.0: node tests/block28.js <папка-сайта> <папка-фикстур> <папка-результатов>
    Шрифты подписей (Noto Sans, Montserrat, Oswald, Playfair, Russo One, Pacifico, Caveat) и шрифт эмодзи: подгрузка, рисование, сохранение, запасной вариант без файлов. */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');

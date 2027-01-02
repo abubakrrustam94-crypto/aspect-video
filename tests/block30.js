@@ -1,4 +1,4 @@
-/* Тест v2.30.0: node tests/block30.js <папка-сайта> <папка-фикстур> <папка-результатов>
+/* Тест v2.31.0: node tests/block30.js <папка-сайта> <папка-фикстур> <папка-результатов>
    Музыка и речь (YAMNet) в «Тишине», определение говорящих, цвета подписей по говорящим. */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');

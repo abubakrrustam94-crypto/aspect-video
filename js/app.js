@@ -320,7 +320,8 @@
   async function hevcFallback(f) {
     if (!AV.hevcProbe || !(await AV.hevcProbe(f))) return null;
     var have = false;
-    try { have = (await fetch('vendor/libde265/libde265.wasm', { method: 'HEAD', cache: 'no-store' })).ok; } catch (e) { have = false; }
+    try { var hr = await fetch('vendor/libde265/NOTICE', { cache: 'no-store' }); have = hr.ok && (await hr.text()).length > 20; } catch (e) { have = false; }  // обычный GET: служебный обработчик отдаёт файл из хранилища компонентов, в том числе без сети
+    if (f.size > 1.5 * 1073741824) { toast('Это видео H.265 больше 1,5 ГБ: перевод держит результат в памяти и на телефоне не поместится. Переведите его в H.264 на компьютере.', true); return null; }
     if (!have) { toast('Это видео H.265. Чтобы открыть его на этом устройстве, скачайте компонент «Программный HEVC» на вкладке «Компоненты».', true); return null; }
     hevcCancel = false; showProgress(true); setProgress('Перевод H.265 → H.264', 0, 'Запускаю декодер…');
     try {

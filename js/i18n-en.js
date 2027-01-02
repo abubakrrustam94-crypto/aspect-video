@@ -1371,4 +1371,5 @@ window.I18N_EN = {
   "Переношу звук": "Copying audio",
   "Звук в формате ": "Audio in format ",
   " не переносится, его в новом файле не будет.": " cannot be carried over, the new file will have no audio.",
+  "Это видео H.265 больше 1,5 ГБ: перевод держит результат в памяти и на телефоне не поместится. Переведите его в H.264 на компьютере.": "This H.265 video is larger than 1.5 GB: conversion keeps the result in memory and will not fit on a phone. Convert it to H.264 on a computer.",
 };
