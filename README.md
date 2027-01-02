@@ -83,6 +83,8 @@ DeepFilterNet3 (https://github.com/Rikorose/DeepFilterNet, сборка для �
 | MediaPipe Tasks Audio, YAMNet (музыка и речь) | `vendor/mediapipe/` | Apache-2.0 (`vendor/mediapipe/LICENSE-Apache-2.0.txt`) |
 | sherpa-onnx, CAM++ (говорящие) | `vendor/sherpa/` | Apache-2.0 |
 | Vosk small (русская речь), sherpa-onnx | `vendor/vosk/` | Apache-2.0 |
+| Animated Noto Emoji | `vendor/lottie/*.json` | CC BY 4.0 (авторство: Animated emoji: Google Noto) |
+| lottie-web 5.13.0 | `vendor/lottie/lottie_light_canvas.min.js` | MIT |
 | pyannote-segmentation-3.0 | `vendor/sherpa/seg.int8.onnx` | MIT (`vendor/sherpa/LICENSE-pyannote-MIT.txt`) |
 | piper-phonemize, onnxruntime-web (озвучка) | `vendor/piper/` | MIT |
 | espeak-ng (внутри piper-phonemize) | `vendor/piper/piper_phonemize.*` | GPL-3.0 или новее |

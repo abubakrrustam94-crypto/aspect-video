@@ -1,4 +1,4 @@
-/* Тест v2.28.0: node tests/block26.js <папка-сайта> <папка-фикстур> <папка-результатов>
+/* Тест v2.29.0: node tests/block26.js <папка-сайта> <папка-фикстур> <папка-результатов>
    Фикстуры: noisy.webm (речь + белый шум), speech.webm (речь), motion.mp4 (H.264 без звука, движение).
    Качественное шумоподавление DeepFilterNet: модуль, сохранение, запасной вариант без компонента. */
 const { chromium } = require('playwright');
@@ -28,7 +28,7 @@ const srv = http.createServer((q, r) => {
     await open('tone.webm'); await tab('components'); await pg.waitForSelector('#compList .comp-card');
     await pg.waitForFunction(() => document.querySelectorAll('#compList .comp-card').length >= 3);
     const names = await pg.$$eval('#compList .comp-title b', e => e.map(x => x.textContent));
-    ok(names.length === 18 && names.some(n => /Шумоподавление: качественное/.test(n)), 'в списке компонент «Шумоподавление: качественное»: ' + names.slice(-1));
+    ok(names.length === 19 && names.some(n => /Шумоподавление: качественное/.test(n)), 'в списке компонент «Шумоподавление: качественное»: ' + names.slice(-1));
     // модуль: шум стал тише, длина та же, звук задержан не больше чем на 60 мс
     const dn = await pg.evaluate(async () => {
       const m = await AV.loadDeepFilter(), d = await AV.makeDeepFilter(m), n = 48000 * 3, x = new Float32Array(n);

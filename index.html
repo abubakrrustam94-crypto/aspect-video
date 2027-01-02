@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="av-version" content="2.28.0">
+<meta name="av-version" content="2.29.0">
 <meta name="theme-color" content="#0f0f14">
 <meta name="description" content="Меняет формат видео без обрезки: Reels, Shorts, пост 4:5, YouTube. Всё работает в браузере, видео никуда не загружается.">
 <title>Aspect Studio Video</title>
@@ -322,6 +322,22 @@
               <button type="button" data-val="fade">Выцветший</button>
             </div>
           </div>
+          <div><span class="field-label">Лук (цветовой стиль)</span>
+            <div class="seg" data-group="lut" role="group" aria-label="Цветовой стиль">
+              <button type="button" data-val="none">Нет</button>
+              <button type="button" data-val="teal">Кино</button>
+              <button type="button" data-val="film">Плёнка</button>
+              <button type="button" data-val="gold">Золотой час</button>
+              <button type="button" data-val="night">Ночь</button>
+              <button type="button" data-val="matte">Матовый</button>
+              <button type="button" data-val="noir">Контрастный ч/б</button>
+              <button type="button" data-val="cross">Кросс-процесс</button>
+              <button type="button" data-val="custom" id="lutCustomBtn">Свой</button>
+            </div>
+          </div>
+          <div><span class="field-label">Сила лука</span><div class="range-row"><input type="range" data-key="lutAmt" min="0" max="100" step="5" aria-label="Сила лука"><output data-out="lutAmt" data-unit="%"></output></div></div>
+          <div class="row" style="margin:0"><button type="button" class="btn btn-outlined btn-sm" id="lutLoad">Загрузить свой .cube</button><input type="file" id="lutFile" accept=".cube,text/plain" hidden></div>
+          <p class="note" id="lutNote" style="margin:0">Готовые стили считаются формулами. Свою таблицу цвета (3D LUT, файл .cube) можно загрузить: она остаётся только на этой странице и после перезагрузки её нужно загрузить снова.</p>
           <div><span class="field-label">Яркость</span><div class="range-row"><input type="range" data-key="colBright" min="-50" max="50" step="1" aria-label="Яркость"><output data-out="colBright"></output></div></div>
           <div><span class="field-label">Контраст</span><div class="range-row"><input type="range" data-key="colContrast" min="-50" max="50" step="1" aria-label="Контраст"><output data-out="colContrast"></output></div></div>
           <div><span class="field-label">Насыщенность</span><div class="range-row"><input type="range" data-key="colSat" min="-100" max="100" step="1" aria-label="Насыщенность"><output data-out="colSat"></output></div></div>
@@ -451,8 +467,10 @@
         <div class="row">
           <button type="button" class="btn btn-tonal btn-sm" id="snapPng">Сохранить PNG</button>
           <button type="button" class="btn btn-tonal btn-sm" id="snapJpg">Сохранить JPG</button>
+          <button type="button" class="btn btn-tonal btn-sm" id="snapWebp">Сохранить WebP</button>
+          <button type="button" class="btn btn-tonal btn-sm" id="snapAvif">Сохранить AVIF</button>
         </div>
-        <p class="note">Берёт текущий кадр с превью в полном размере результата: годится как обложка.</p>
+        <p class="note">Берёт текущий кадр с превью в полном размере результата: годится как обложка. WebP и AVIF занимают меньше места; AVIF умеют не все браузеры (Chrome и Edge умеют), если не получится, выберите WebP.</p>
       </section>
 
       <section class="card" data-tab="video" id="stabCard">
@@ -897,6 +915,7 @@
         <div class="off-chip" id="offChip" role="status"></div>
         <p class="note" id="cntLine" hidden></p>
         <p class="note" id="licLine">Лицензия: GPL-3.0 или новее. <a href="https://github.com/abubakrrustam94-crypto/aspect-video/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Текст лицензии</a></p>
+        <p class="note">Анимированные эмодзи: Google Noto, лицензия CC BY 4.0 (<a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener noreferrer">noto-emoji-animation</a>).</p>
         <div class="row" style="margin-top:12px">
           <a class="btn btn-outlined btn-sm" id="repoLink" href="https://github.com/abubakrrustam94-crypto/aspect-video" target="_blank" rel="noopener noreferrer">Исходный код на GitHub</a>
           <button type="button" class="btn btn-outlined btn-sm" id="howBtn">Как это работает</button>
@@ -1015,6 +1034,8 @@
 <script src="js/tts.js"></script>
 <script src="js/fonts.js"></script>
 <script src="js/speakers.js"></script>
+<script src="js/lut.js"></script>
+<script src="js/lottie.js"></script>
 <script src="js/local.js"></script>
 <script src="js/export.js"></script>
 <script src="js/app.js"></script>

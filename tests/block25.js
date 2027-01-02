@@ -1,4 +1,4 @@
-/* Тест v2.28.0: node tests/block25.js <папка-сайта> <папка-фикстур> <папка-результатов>
+/* Тест v2.29.0: node tests/block25.js <папка-сайта> <папка-фикстур> <папка-результатов>
    Озвучка текста голосом Piper на устройстве: компонент, голос, подписи, обратная проверка распознаванием. */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => {
 }).listen(8799, async () => {
   const b = await chromium.launch(process.env.AV_CHROME ? { executablePath: process.env.AV_CHROME } : process.env.AV_CHANNEL ? { channel: process.env.AV_CHANNEL } : {});
   const ctx = await b.newContext({ viewport: { width: 390, height: 900 }, locale: 'ru-RU' });
-  await ctx.addInitScript(() => { try { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.28.0'); } catch (e) { /* ничего */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('aspect-video-onboarded', '1'); localStorage.setItem('aspect-video-seen', '2.29.0'); } catch (e) { /* ничего */ } });
   const pg = await ctx.newPage(); const errs = [];
   pg.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   const tab = t => pg.click(`#settingsTabs [data-tab="${t}"]`);
@@ -22,7 +22,7 @@ const srv = http.createServer((q, r) => {
     await pg.setInputFiles('#fileInput', path.join(fx, 'speech.webm')); await pg.waitForSelector('#previewCard:not([hidden])', { timeout: 30000 }); await pg.waitForTimeout(1200);
     await tab('components'); await pg.waitForSelector('#compList .comp-card');
     const names = await pg.evaluate(() => Array.from(document.querySelectorAll('#compList .comp-card .comp-name, #compList .comp-card b')).map(b => b.textContent).filter(s => !/%$/.test(s)));
-    ok(names.length === 18 && names.some(n => /^Озвучка: /.test(n)), 'в списке есть компонент «Озвучка»: ' + names.join(' | '));
+    ok(names.length === 19 && names.some(n => /^Озвучка: /.test(n)), 'в списке есть компонент «Озвучка»: ' + names.join(' | '));
     // сам голос: английская фраза, длительность и громкость
     const phrase = 'Hey everyone! Today we will talk about the aspect ratio of your video.';
     const sp = await pg.evaluate(async (ph) => {

@@ -383,7 +383,7 @@
      tSrc — время в исходнике, tOut — время в результате (с учётом скорости и склейки). */
   /* Наклейки поверх видео: стрелка, рамка, смайл. m = { type, x, y, s, rot, color, emo, start, end }: x, y и s в долях кадра,
      start и end в секундах исходника (как у подписей). */
-  AV.MARK_EMOJI = ['😀', '😍', '🔥', '👍', '❤️', '⭐', '😂', '🎉'];
+  AV.MARK_EMOJI = ['😀', '😍', '🔥', '👍', '❤️', '⭐', '😂', '🎉', '😁', '🤣', '😊', '🥰', '😘', '😎', '🤩', '🥳', '🤔', '😮', '😱', '😭', '😡', '🥺', '😴', '👎', '👏', '🙏', '💪', '👋', '✌️', '💔', '✨', '🎁', '💯', '🚀', '🌈', '🌟', '💥', '💡', '👀', '🙈', '🎂', '🍕', '⚡', '🏆'];
   function mkCanvas(w, h) {
     if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
     var c = document.createElement('canvas'); c.width = w; c.height = h; return c;
@@ -419,7 +419,8 @@
       ctx.save();
       ctx.globalAlpha = al; ctx.translate(px * W, py * H); ctx.rotate(((m.rot || 0) + wob) * Math.PI / 180); ctx.scale(sc, sc);
       var sz = m.s * mn, lw = Math.max(3, mn * 0.009);
-      if (m.type === 'emoji') {
+      if (m.type === 'emoji' && m.alot && AV.lottieDraw && AV.lottieDraw(ctx, m.emo, t - m.start, sz * 1.25)) { /* анимированное эмодзи нарисовано */ }
+      else if (m.type === 'emoji') {
         if (AV.fontNeed) AV.fontNeed([m.emo], null);
         ctx.font = Math.round(sz) + 'px "AV Emoji","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(m.emo, 0, 0);
@@ -444,7 +445,7 @@
   /* Цвет: яркость, контраст, насыщенность, тепло и готовые фильтры. c = { b, c, s, w, f }.
      Считаем сами по пикселям (ctx.filter есть не везде); таблица на канал + одно смешивание с яркостью для насыщенности. */
   var GRADE_PRESETS = { bw: { s: -100, c: 8 }, sepia: { s: -30, c: 5, sepia: 1 }, vivid: { s: 35, c: 12 }, cool: { w: -25, s: -8 }, warm: { w: 22, s: -12, c: 8, b: -3 }, fade: { c: -20, b: 8, s: -22 } };
-  AV.hasGrade = function (c) { return !!c && (c.b || c.c || c.s || c.w || (c.f && c.f !== 'none')); };
+  AV.hasGrade = function (c) { return !!c && (c.b || c.c || c.s || c.w || (c.f && c.f !== 'none') || (c.lut && c.lut.amt > 0)); };
   AV.colorGrade = function (ctx, W, H, c) {
     var p = GRADE_PRESETS[c.f] || {}, b = (c.b || 0) + (p.b || 0), ct = (c.c || 0) + (p.c || 0), s = (c.s || 0) + (p.s || 0), w = (c.w || 0) + (p.w || 0);
     var C = Math.max(-100, Math.min(100, ct)) * 2.55, k = (259 * (C + 255)) / (255 * (259 - C)), add = b * 2.55, sat = Math.max(0, 1 + s / 100);
@@ -466,6 +467,7 @@
         else { d[i] = R; d[i + 1] = G; d[i + 2] = B; }
       }
     }
+    if (c.lut && AV.lutApply) AV.lutApply(d, AV.lutGet(c.lut.id), c.lut.amt);
     ctx.putImageData(img, 0, 0);
   };
   /* Переход на стыке двух видео: p от 0 (кадр как есть) до 1 (закрыт полностью). out — уходящий кадр, иначе входящий. */

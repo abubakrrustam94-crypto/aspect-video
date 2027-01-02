@@ -1,0 +1,2 @@
+Animated emoji: Google Noto, CC BY 4.0 (https://googlefonts.github.io/noto-emoji-animation/). Файлы <код>.json — lottie.json Noto Emoji Animation без изменений (получены из npm-пакета optio-emoji-animated, где они лежат как есть, в gzip). Лицензия: LICENSE-CC-BY-4.0.txt.
+lottie_light_canvas.min.js — lottie-web 5.13.0 (MIT, © Bodymovin), без изменений.

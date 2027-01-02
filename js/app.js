@@ -89,7 +89,7 @@
   function stabOk(it) {
     return !!(it.stab && it.stab.level === S.stab && it.stab.from <= it.start + 0.05 && it.stab.to >= it.end - 0.05);
   }
-  function gradeObj() { var g = { b: S.colBright, c: S.colContrast, s: S.colSat, w: S.colWarm, f: S.colFilter }; return AV.hasGrade(g) ? g : null; }
+  function gradeObj() { var g = { b: S.colBright, c: S.colContrast, s: S.colSat, w: S.colWarm, f: S.colFilter, lut: S.lut !== 'none' && AV.lutGet && AV.lutGet(S.lut) ? { id: S.lut, amt: S.lutAmt } : null }; return AV.hasGrade(g) ? g : null; }
   function rparams(it) {
     return {
       rot: it.rot, fh: it.fh, fv: it.fv, mode: S.mode, color: S.color,
@@ -435,6 +435,7 @@
   /* Перерисовка по требованию: при перетаскивании ползунка событий десятки в секунду, а кадр рисуем один раз за такт экрана. */
   var drawQ = 0, timeLbl = $('#timeLbl'), seekEl = $('#seek');
   AV.onFonts = function () { drawSoon(); };
+  AV.onLottie = function () { drawSoon(); };
   function drawSoon() {
     if (drawQ) return;
     drawQ = requestAnimationFrame(function () { drawQ = 0; try { draw(); } catch (e) { logError(e, 'превью'); } });
@@ -1156,7 +1157,16 @@
       } else if (m.type === 'emoji') {
         var sel = el('select', 'select'); sel.setAttribute('aria-label', 'Какой смайл');
         AV.MARK_EMOJI.forEach(function (e) { var o = el('option', '', e); o.value = e; if (e === m.emo) o.selected = true; sel.appendChild(o); });
-        sel.addEventListener('change', function () { m.emo = sel.value; marksChanged(); }); tools.appendChild(sel);
+        sel.addEventListener('change', function () { m.emo = sel.value; if (!AV.lottieKey(m.emo)) m.alot = false; renderMarks(); marksChanged(); }); tools.appendChild(sel);
+        if (AV.lottieKey(m.emo)) {
+          var lb = el('label', 'switch'), li = el('input'); li.type = 'checkbox'; li.checked = !!m.alot; li.setAttribute('aria-label', 'Анимированное эмодзи');
+          lb.append(li, el('span', 'track'), el('span', '', 'Анимированное'));
+          li.addEventListener('change', function () {
+            m.alot = li.checked; marksChanged();
+            if (m.alot) AV.lottieLoad(m.emo).then(function () { toast('Анимированные эмодзи: Google Noto, CC BY 4.0. Если выложите видео, укажите это в описании.'); }, function (e) { m.alot = false; li.checked = false; marksChanged(); toast((e && e.message) || 'Не получилось загрузить анимацию.', true); });
+          });
+          tools.appendChild(lb);
+        }
       } else {
         var col = el('input'); col.type = 'color'; col.value = m.color; col.className = 'mk-col'; col.setAttribute('aria-label', 'Цвет наклейки');
         col.addEventListener('input', function () { if (/^#[0-9a-f]{6}$/i.test(col.value)) { m.color = col.value; marksChanged(); } }); tools.appendChild(col);
@@ -1183,7 +1193,16 @@
   $('#markMosaic').addEventListener('click', function () { addMark('mosaic'); });
 
   /* ---------- цвет, реверс ---------- */
-  $('#colReset').addEventListener('click', function () { ['colBright', 'colContrast', 'colSat', 'colWarm', 'colFilter'].forEach(function (k) { set(k, DEF[k]); }); draw(); toast('Цвет сброшен.'); });
+  $('#colReset').addEventListener('click', function () { ['colBright', 'colContrast', 'colSat', 'colWarm', 'colFilter', 'lut', 'lutAmt'].forEach(function (k) { set(k, DEF[k]); }); draw(); toast('Цвет сброшен.'); });
+  $('#lutLoad').addEventListener('click', function () { $('#lutFile').click(); });
+  $('#lutFile').addEventListener('change', async function () {
+    var f = this.files[0]; this.value = ''; if (!f) return;
+    try {
+      if (f.size > 20 * 1048576) throw new Error('Файл слишком большой для таблицы цвета.');
+      AV.lutSetCustom(AV.lutParseCube(await f.text())); set('lut', 'custom'); if (!S.lutAmt) set('lutAmt', 100); draw();
+      $('#lutNote').textContent = 'Загружена таблица: ' + f.name + '.'; toast('Таблица цвета загружена.');
+    } catch (e) { toast((e && e.message) || 'Не получилось прочитать таблицу.', true); }
+  });
   function renderRev() {
     var it = item(), b = $('#revBtn'); if (!b) return;
     var on = !!(it && it.rev);
@@ -1672,6 +1691,7 @@
     var res, single = segs.length === 1 && group.length === 1;
     try {
       var ftx = []; group.forEach(function (g) { (g.caps || []).forEach(function (c) { ftx.push(c.text); }); (g.marks || []).forEach(function (m) { if (m.emo) ftx.push(m.emo); }); });
+      if (AV.lottiePrepare) { var lerr = await AV.lottiePrepare(group.reduce(function (a, g) { return a.concat(g.marks || []); }, [])); if (lerr) toast(lerr + ' Эмодзи будут обычными, без анимации.', true); }
       if (!clip && AV.ensureFonts) await AV.ensureFonts(ftx, S.capFont);      // шрифты и эмодзи должны быть готовы до первого кадра
       var sfxWarn = '';
       if (!clip && fmt !== 'gif') { var sx = await sfxFor(group, fmt); if (sx.sfx) common.sfx = sx.sfx; sfxWarn = sx.warn; }
@@ -1892,15 +1912,18 @@
     var o = outSize(it), c = document.createElement('canvas'); c.width = o.w; c.height = o.h;
     var t = video.currentTime;
     AV.renderAt(c.getContext('2d', { alpha: false }), o.w, o.h, video, Object.assign(rparams(it), { outDur: durOf(it), fadeIn: 0, fadeOut: 0 }), t, Math.max(0, (t - it.start) / S.speed));
+    var mime = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif' }[type];
     c.toBlob(function (b) {
-      if (!b) { toast('Не получилось сохранить кадр.', true); return; }
+      if (!b || b.type !== mime) { toast(b && type === 'avif' ? 'Этот браузер не умеет сохранять в AVIF. Выберите WebP или JPG.' : b ? 'Этот браузер не умеет сохранять в ' + type.toUpperCase() + '.' : 'Не получилось сохранить кадр.', true); return; }
       var url = URL.createObjectURL(b);
-      download(url, baseName(it.file) + '_кадр_' + fmtTime(t).replace(':', '-').replace('.', '_') + (type === 'png' ? '.png' : '.jpg'));
+      download(url, baseName(it.file) + '_кадр_' + fmtTime(t).replace(':', '-').replace('.', '_') + '.' + type);
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    }, type === 'png' ? 'image/png' : 'image/jpeg', 0.93);
+    }, mime, type === 'png' ? undefined : 0.9);
   }
   $('#snapPng').addEventListener('click', function () { snap('png'); });
   $('#snapJpg').addEventListener('click', function () { snap('jpg'); });
+  $('#snapWebp').addEventListener('click', function () { snap('webp'); });
+  $('#snapAvif').addEventListener('click', function () { snap('avif'); });
 
   /* ---------- продолжение после сбоя ---------- */
   var resumeRec = null;
