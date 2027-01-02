@@ -389,6 +389,7 @@
     $('#prevItem').disabled = Q.length < 2 || cur <= 0;
     $('#nextItem').disabled = Q.length < 2 || cur >= Q.length - 1;
     $('#saveAllBtn').hidden = Q.length < 2;
+    $('#applyAll').hidden = Q.length < 2;
     $('#saveAllBtn span').textContent = 'Сохранить все (' + Q.length + ')';
   }
   function removeItem(i) {
@@ -1544,7 +1545,7 @@
   function probeFormats() {
     if (probed) return; probed = true;
     AV.formatSupport().then(function (r) { FS = r; updateFmtNote(); }).catch(function () { /* оставим как есть */ });
-    AV.codecSupport().then(function (r) { CS = r; updateFmtNote(); }).catch(function () { /* оставим как есть */ });
+    AV.codecSupport().then(function (r) { CS = r; updateFmtNote(); updateEstimate(); }).catch(function () { /* оставим как есть */ });
   }
   AV.probeFormats = probeFormats;
   if (window.requestIdleCallback) requestIdleCallback(probeFormats, { timeout: 2500 }); else setTimeout(probeFormats, 1200);
@@ -1565,6 +1566,58 @@
     var it = item(), p = $('#namePrev'); if (!p) return;
     p.textContent = it ? 'Пример: ' + fileName(it, outSize(it), 0) : '';
   }
+
+  /* ---------- применить к остальным видео ---------- */
+  function clampList(list, dur) {
+    return (list || []).filter(function (v) { return v.start < dur - 0.1; }).map(function (v) { var c = Object.assign({}, v); c.end = Math.min(c.end, dur); return c; });
+  }
+  $('#aaRun').addEventListener('click', function () {
+    var c = item(); if (!c || busy || Q.length < 2) return;
+    var on = function (id) { return $('#' + id).checked; }, n = 0, what = [];
+    if (!on('aaRot') && !on('aaTrim') && !on('aaVol') && !on('aaSpd') && !on('aaMarks')) { toast('Отметьте, что копировать.', true); return; }
+    Q.forEach(function (it) {
+      if (it === c) return;
+      n++;
+      if (on('aaRot')) { it.rot = c.rot; it.fh = c.fh; it.fv = c.fv; it.track = null; it.noFace = false; it.stab = null; it.tap = null; }
+      if (on('aaTrim')) {
+        var a = Math.min(c.start, Math.max(0, it.dur - 0.3)), b = Math.min(c.end, it.dur);
+        if (b - a < 0.3) { a = 0; b = it.dur; }
+        it.start = a; it.end = b; it.cuts = null; it.stab = null; it.tap = null;
+      }
+      if (on('aaVol')) it.vol = clampList(c.vol, it.dur);
+      if (on('aaSpd')) it.spd = clampList(c.spd, it.dur);
+      if (on('aaMarks')) it.marks = clampList(c.marks, it.dur);
+    });
+    ['aaRot', 'aaTrim', 'aaVol', 'aaSpd', 'aaMarks'].forEach(function (id) { if (on(id)) what.push($('#' + id).parentNode.lastChild.textContent.toLowerCase()); });
+    syncUI(); updateInfo(); renderQueue(); updateEstimate();
+    toast('Скопировано на ' + n + ' ' + (n === 1 ? 'видео' : 'видео') + ': ' + what.join(', ') + '.');
+  });
+
+  /* ---------- размер при других настройках ---------- */
+  function renderEstTable(it, o, fps, dur) {
+    var box = $('#estBox'), g = $('#estGrid');
+    if (!box) return;
+    if (!it || S.format !== 'mp4' || S.target) { box.hidden = true; return; }
+    box.hidden = false; g.replaceChildren();
+    var codecs = [['h264', 'H.264']];
+    if (CS && CS.hevc) codecs.push(['hevc', 'H.265']);
+    if (CS && CS.av1) codecs.push(['av1', 'AV1']);
+    var qs = [[0.07, 'Компактный'], [0.12, 'Хороший'], [0.2, 'Максимум']], audio = S.mute ? 0 : 128000;
+    var head = el('div', 'est-row est-head'); head.setAttribute('role', 'row');
+    head.append(el('span', '', ''));
+    qs.forEach(function (q) { head.append(el('span', '', q[1])); });
+    g.appendChild(head);
+    codecs.forEach(function (cd) {
+      var row = el('div', 'est-row'); row.setAttribute('role', 'row'); row.append(el('b', '', cd[1]));
+      qs.forEach(function (q) {
+        var br = Math.max(1000000, Math.min(60000000, Math.round(o.w * o.h * fps * q[0] * (CODEC_EFF[cd[0]] || 1))));
+        var cell = el('span', cd[0] === S.codec && Math.abs(q[0] - S.quality) < 0.001 ? 'on' : '', '~' + fmtBytes((br + audio) * dur / 8));
+        cell.setAttribute('role', 'cell'); row.append(cell);
+      });
+      g.appendChild(row);
+    });
+  }
+
   function updateEstimate() {
     var it = item(), n = $('#estNote'), w = $('#memWarn'); if (!n) return;
     if (!it) { n.textContent = ''; w.hidden = true; return; }
@@ -1579,6 +1632,7 @@
     else if (!AV.hasOpfs() && est > DEV_MEM * 90 * 1048576) warn = 'Файл получится большим, а запись на диск в этом браузере недоступна: он собирается в памяти. На слабом телефоне может не хватить памяти. Уменьшите размер, битрейт или длину.';
     else if (est > 1.5 * 1073741824) warn = 'Файл получится больше 1,5 ГБ. Для соцсетей лучше уменьшить размер или выбрать «Компактный» битрейт.';
     w.hidden = !warn; w.textContent = warn;
+    renderEstTable(it, o, fps, dur);
     benchHint();
     var fn = $('#fitNote');
     if (fn) {

@@ -162,6 +162,35 @@
     window.open(REPO + '/issues/new?title=' + encodeURIComponent('Проблема: ') + '&body=' + encodeURIComponent(body), '_blank', 'noopener,noreferrer');
   });
 
+  /* ---------- Проверить устройство ---------- */
+  var compatRows = null;
+  $('#compatBtn').addEventListener('click', async function () {
+    var btn = $('#compatBtn'), box = $('#compatOut'), list = $('#compatList'), sum = $('#compatSum');
+    btn.disabled = true; box.hidden = false; sum.textContent = 'Проверяю…'; list.replaceChildren();
+    try {
+      compatRows = await AV.compatReport();
+      var icon = { ok: '✓', warn: '–', no: '✕' }, word = { ok: 'проверка пройдена', warn: 'не поддерживается, но это не страшно', no: 'найдена проблема' };
+      compatRows.forEach(function (r) {
+        var li = el('li', 'compat-' + r.state);
+        var mark = el('span', 'cm', icon[r.state]); mark.setAttribute('role', 'img'); mark.setAttribute('aria-label', word[r.state]);
+        var t = el('span', 'ct'); t.append(el('b', '', r.name), el('small', '', r.note));
+        li.append(mark, t); list.appendChild(li);
+      });
+      sum.textContent = AV.compatSummary(compatRows);
+    } catch (e) { sum.textContent = 'Не удалось проверить: ' + ((e && e.message) || e); logError(e, 'проверка устройства'); }
+    btn.disabled = false;
+  });
+  $('#compatCopy').addEventListener('click', async function () {
+    if (!compatRows) return;
+    var text = AV.compatText(compatRows);
+    try { await navigator.clipboard.writeText(text); toast('Отчёт скопирован.'); }
+    catch (e) {
+      var ta = el('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (x) { ok = false; }
+      ta.remove(); toast(ok ? 'Отчёт скопирован.' : 'Не удалось скопировать: выделите текст вручную.', !ok);
+    }
+  });
+
   /* ---------- Проверить скорость ---------- */
   $('#speedBtn').addEventListener('click', async function () {
     var out = $('#speedOut'), btn = $('#speedBtn');

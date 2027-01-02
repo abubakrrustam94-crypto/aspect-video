@@ -611,3 +611,20 @@ body.pfs-lock { overflow: hidden; }
 .player:fullscreen .play, .player.pfs .play { grid-column: 2; grid-row: 2; }
 .player:fullscreen #fsRot, .player.pfs #fsRot { grid-column: 3; grid-row: 2; justify-self: end; margin: 0 48px 0 0; }
 .player:fullscreen #fsBtn, .player.pfs #fsBtn { grid-column: 3; grid-row: 2; justify-self: end; }
+
+/* v2.32.0: размер при других настройках, применить ко всем, проверка устройства */
+.est-table, .apply-all { margin-top: 10px; }
+.est-table > summary, .apply-all > summary { cursor: pointer; font-weight: 600; font-size: .9rem; padding: 6px 0; }
+.est-grid { display: grid; gap: 4px; margin-top: 6px; font-size: .85rem; }
+.est-row { display: grid; grid-template-columns: 4.5rem repeat(3, 1fr); gap: 6px; padding: 6px 8px; border-radius: 10px; background: var(--md-sys-color-surface-container-high); align-items: center; }
+.est-row.est-head { background: none; font-weight: 600; color: var(--md-sys-color-on-surface-variant); font-size: .78rem; padding-top: 0; padding-bottom: 0; }
+.est-row .on { font-weight: 700; color: var(--md-sys-color-primary); }
+.compat-out { margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--md-sys-color-surface-container-high); font-size: .85rem; }
+.compat-out[hidden] { display: none; }
+.compat-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.compat-list li { display: flex; gap: 10px; align-items: flex-start; }
+.compat-list .cm { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .8rem; background: var(--md-sys-color-surface-container-highest); }
+.compat-list .compat-ok .cm { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.compat-list .compat-no .cm { background: var(--md-sys-color-error); color: var(--md-sys-color-on-error); }
+.compat-list .ct { display: grid; gap: 1px; }
+.compat-list small { color: var(--md-sys-color-on-surface-variant); }
