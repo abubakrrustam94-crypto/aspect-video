@@ -468,6 +468,16 @@
       'vendor/lottie/2764.json': '7925790edd7ec4a4da6ccb9491c61a2e03705182e7db263f12d8e46a8fcddb79',
       'vendor/lottie/2b50.json': '074dfd63037b9bcd30ad54f0f22fcde6c1bbba2b6611344d4b853fdc9dc8135f'
     }
+  }, {
+    id: 'hevc', icon: 'image', bytes: 424279, name: 'Программный HEVC', size: '~0.4 МБ',
+    desc: 'Открывает видео H.265 (HEVC), которое браузер не умеет показывать: файл один раз переводится в H.264 на этом устройстве (декодер libde265, LGPL-3.0, звук переносится без потерь). Работает медленнее «железного» декодера: минута видео Full HD занимает несколько минут.',
+    files: ['vendor/libde265/libde265.wasm', 'vendor/libde265/libde265.mjs', 'vendor/libde265/NOTICE', 'vendor/libde265/LICENSE-LGPL-3.0'],
+    sha: {
+      'vendor/libde265/libde265.wasm': '440c6bbc60af222e72141583ce583423b0b8dd3fe0b53e823fa2e99988eca5b8',
+      'vendor/libde265/libde265.mjs': '3d431114c87569ff71b3a8f434c3a67ba8239fbef18cea80e2f22e5049d7b0ab',
+      'vendor/libde265/NOTICE': '2b0d72bb37af8baa136c5d518a82fd928e8a814ea6c0c83a27478188c2452762',
+      'vendor/libde265/LICENSE-LGPL-3.0': 'e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118'
+    }
   }];
   var abs = function (p) { return new URL(p, location.href).href; };
   /* Компоненты лежат в файловой системе сайта (OPFS, папка aspect-video-components), а не в кэше сайта: их не сносит обновление версии.

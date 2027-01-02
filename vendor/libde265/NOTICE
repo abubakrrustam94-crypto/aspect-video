@@ -1,0 +1,6 @@
+libde265 — программный декодер H.265/HEVC. Лицензия: GNU LGPL-3.0 (текст: LICENSE-LGPL-3.0).
+Авторы libde265: struktur AG, Dirk Farin, Joachim Bauch и др. Исходный код: https://github.com/strukturag/libde265
+Сборка в WebAssembly: npm-пакет @yume-chan/libde265 1.0.0 (Simon Chan), https://github.com/yume-chan/libde265
+Файлы libde265.wasm и libde265.mjs лежат здесь без изменений, отдельно от кода приложения; приложение подключает их только как
+отдельный модуль через worker (js/hevc-worker.js). Вы можете заменить эти два файла своей сборкой libde265.
+Патентные отчисления за H.265 (HEVC) лицензией libde265 не покрываются: ответственность за использование лежит на пользователе.

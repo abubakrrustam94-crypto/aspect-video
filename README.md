@@ -69,6 +69,10 @@ DeepFilterNet3 (https://github.com/Rikorose/DeepFilterNet, сборка для �
 
 Компонент «Русский: Vosk» (`vendor/vosk/`, Apache-2.0) включается кнопкой «Русский (Vosk)» в подписях. Большие файлы: `sh tools/get-vosk.sh`.
 
+## H.265 без поддержки в браузере
+
+Компонент «Программный HEVC» (libde265, LGPL-3.0, 0,4 МБ): если браузер не показывает H.265, файл один раз переводится в H.264 на устройстве, звук AAC/Opus копируется как есть. Файлы `vendor/libde265/libde265.wasm` и `.mjs` лежат без изменений отдельно от кода приложения, их можно заменить своей сборкой. Патентные отчисления за HEVC лицензией libde265 не покрываются.
+
 ## Лицензия
 
 Код сайта распространяется по лицензии **GNU GPL версии 3 или новее** (GPL-3.0-or-later), полный текст в файле `LICENSE`. Это выбор автора: все сторонние части ниже совместимы с GPL-3.0. Исходный код открыт: https://github.com/abubakrrustam94-crypto/aspect-video
@@ -83,6 +87,7 @@ DeepFilterNet3 (https://github.com/Rikorose/DeepFilterNet, сборка для �
 | MediaPipe Tasks Audio, YAMNet (музыка и речь) | `vendor/mediapipe/` | Apache-2.0 (`vendor/mediapipe/LICENSE-Apache-2.0.txt`) |
 | sherpa-onnx, CAM++ (говорящие) | `vendor/sherpa/` | Apache-2.0 |
 | Vosk small (русская речь), sherpa-onnx | `vendor/vosk/` | Apache-2.0 |
+| libde265 (программный декодер H.265) | `vendor/libde265/` | LGPL-3.0 (`vendor/libde265/LICENSE-LGPL-3.0`, `NOTICE`) |
 | Animated Noto Emoji | `vendor/lottie/*.json` | CC BY 4.0 (авторство: Animated emoji: Google Noto) |
 | lottie-web 5.13.0 | `vendor/lottie/lottie_light_canvas.min.js` | MIT |
 | pyannote-segmentation-3.0 | `vendor/sherpa/seg.int8.onnx` | MIT (`vendor/sherpa/LICENSE-pyannote-MIT.txt`) |

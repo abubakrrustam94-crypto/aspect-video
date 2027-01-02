@@ -1,4 +1,4 @@
-/* Тест v2.29.0: node tests/block32.js <папка-сайта> <папка-фикстур> <папка-результатов>
+/* Тест v2.30.0: node tests/block32.js <папка-сайта> <папка-фикстур> <папка-результатов>
    Цветовые луки (3D LUT, .cube), анимированные эмодзи Noto (Lottie), кадр в WebP/AVIF.
 */
 const { chromium } = require('playwright');

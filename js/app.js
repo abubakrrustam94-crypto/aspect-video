@@ -315,6 +315,24 @@
     try { await navigator.clipboard.writeText(helpCmd); toast('Команда скопирована. В Termux сначала: pkg install ffmpeg'); }
     catch (e) { toast('Не удалось скопировать: выделите команду вручную.', true); }
   });
+  /* H.265, который браузер не показывает: переводим в H.264 программным декодером (компонент «Программный HEVC») */
+  var hevcCancel = false;
+  async function hevcFallback(f) {
+    if (!AV.hevcProbe || !(await AV.hevcProbe(f))) return null;
+    var have = false;
+    try { have = (await fetch('vendor/libde265/libde265.wasm', { method: 'HEAD', cache: 'no-store' })).ok; } catch (e) { have = false; }
+    if (!have) { toast('Это видео H.265. Чтобы открыть его на этом устройстве, скачайте компонент «Программный HEVC» на вкладке «Компоненты».', true); return null; }
+    hevcCancel = false; showProgress(true); setProgress('Перевод H.265 → H.264', 0, 'Запускаю декодер…');
+    try {
+      var out = await AV.hevcConvert(f, function (fr, tx) { setProgress('Перевод H.265 → H.264', fr, tx); }, { cancel: function () { return hevcCancel; } });
+      if (out.hevcInfo && out.hevcInfo.audioNote) toast(out.hevcInfo.audioNote, true);
+      else toast('Видео H.265 переведено в H.264 (это делается один раз, на время работы).');
+      return out;
+    } catch (err) {
+      if (!/Отменено/.test(err && err.message)) { toast('Не удалось перевести H.265: ' + (err && err.message), true); logError('HEVC: ' + (err && err.message), 'файл'); }
+      return null;
+    } finally { showProgress(false); }
+  }
   async function addFiles(files) {
     if (AV.probeFormats) AV.probeFormats();
     var list = Array.prototype.filter.call(files, function (f) { return (f.type && f.type.indexOf('video/') === 0) || VIDEO_EXT.test(f.name); });
@@ -323,7 +341,9 @@
     for (var i = 0; i < list.length; i++) {
       var f = list[i];
       try {
-        var p = await probe(f);
+        var p;
+        try { p = await probe(f); }
+        catch (e0) { var cf = await hevcFallback(f); if (!cf) throw e0; f = cf; p = await probe(f); }
         Q.push({ id: ++uid, file: f, url: p.url, name: f.name, vw: p.vw, vh: p.vh, dur: p.dur, start: 0, end: p.dur, track: null, noFace: false, caps: [], cuts: null, stab: null, tap: null, sound: null, rot: S.rot, fh: S.flipH, fv: S.flipV });
         added++;
         (function (qi) { AV.readMeta(f, { vw: qi.vw, vh: qi.vh, dur: qi.dur }).then(function (m) { qi.meta = m; if (item() === qi) AV.renderInfo(qi); }); })(Q[Q.length - 1]);
@@ -1600,7 +1620,7 @@
     });
     if (!b) { renderQueue(); updateFaceStatus(); }
   }
-  $('#pCancel').addEventListener('click', function () { if (abort) abort.abort(); if (capAbort) capAbort.abort(); });
+  $('#pCancel').addEventListener('click', function () { hevcCancel = true; if (abort) abort.abort(); if (capAbort) capAbort.abort(); });
 
   /* Для экспорта у каждого файла своё скрытое видео: так склейка читает несколько файлов, а превью не мешает */
   var exVids = new Map();
